@@ -1,0 +1,138 @@
+const main=document.querySelector('main'),langs=['pl','en','es','zh','ja']
+let en=localStorage.wilczekLang==='en',data,dirty=false,tab=0,current,uploading=false
+const t=(pl,eng)=>en?eng:pl
+function el(p,tag,text='',cls=''){const a=document.createElement(tag);a.textContent=text;a.className=cls;p.append(a);return a}
+function button(p,text,fn,cls){const a=el(p,'button',text,cls);a.type='button';a.onclick=fn;return a}
+const say=text=>document.querySelector('output').textContent=text
+function change(){dirty=true;say(t('Niezapisane zmiany','Unsaved changes'))}
+window.onbeforeunload=e=>{if(dirty||uploading){e.preventDefault();e.returnValue=true}}
+window.onunhandledrejection=e=>say(e.reason.message)
+async function api(action,body){
+ const res=await fetch('../api.php?action='+action,{cache:'no-store',headers:{'X-Wilczek':'settings'},...(body===undefined?{}:{method:'POST',body:body instanceof Blob?body:JSON.stringify(body)})})
+ const value=await res.json()
+ if(!res.ok)throw Error(res.status===401?t('Zaloguj się ponownie','Please sign in again'):value)
+ return value
+}
+function input(p,label,o,k,type='text',callback){
+ const a=el(el(p,'label',label),'input');a.type=type
+ if(type==='checkbox')a.checked=o[k];else a.value=o[k]??''
+ if(type==='number')a.step='any'
+ a.oninput=()=>{o[k]=type==='checkbox'?a.checked:type==='number'?(a.value===''?null:+a.value):a.value;change();callback?.()}
+ return a
+}
+function field(p,label,values){
+ const box=el(p,'div',label,'field'),bar=el(box,'div','','tabs'),a=el(box,'textarea')
+ a.setAttribute('aria-label',label)
+ let l='pl'
+ function refresh(){
+ bar.replaceChildren()
+ for(const k of langs)button(bar,k.toUpperCase()+(values[k]?.trim()?'':' !'),()=>{l=k;load()},k===l?'on':values[k]?.trim()?'':'missing')
+ }
+ function load(){refresh();a.value=values[l]||'';a.placeholder=values.pl||''}
+ a.oninput=()=>{values[l]=a.value;refresh();change()}
+ load()
+}
+function editor(p){
+ const list=el(p,'div','','library')
+ button(list,t('+ Nowa praca','+ New work'),()=>{
+ const w={id:crypto.randomUUID(),title:{pl:''},description:{pl:''},materials:{pl:''},images:[],year:null,width:null,height:null,depth:null,interactive:true,model:'',scale:1,speed:1,rotation:0,x:0,y:0,published:false}
+ data.works.push(w);current=w.id;change();render()
+ },'primary')
+ for(const w of data.works)button(list,(w.published?'● ':'○ ')+(w.title[en?'en':'pl']||w.title.pl||'…'),()=>{current=w.id;render()},w.id===current?'on':'')
+ const o=data.works.find(w=>w.id===current)
+ if(!o)return
+ const box=el(p,'div','','edit')
+ const row=el(box,'div','','controls')
+ input(row,t('Opublikowana','Published'),o,'published','checkbox')
+ const featured={yes:data.featured.includes(o.id)}
+ input(row,t('Na stole','On tabletop'),featured,'yes','checkbox',()=>{data.featured=data.featured.filter(id=>id!==o.id);if(featured.yes)data.featured.push(o.id)})
+ field(box,t('Tytuł','Title'),o.title);field(box,t('Opis','Description'),o.description)
+ el(box,'h3',t('Wymiary w cm','Dimensions in cm'))
+ const sizes=el(box,'div','','controls')
+ for(const [k,pl,eng] of [['width','Szerokość','Width'],['height','Wysokość','Height'],['depth','Głębokość','Depth']])input(sizes,t(pl,eng),o,k,'number').min=0
+ el(box,'small',t('Puste pola nie pokazują liczb.','Leave unknown measurements blank.'))
+ input(box,t('Rok','Year'),o,'year','number')
+ field(box,t('Materiał','Material'),o.materials)
+ el(box,'h3',t('Model i zdjęcie','Model and photo'))
+ const preview=el(box,'div','','preview')
+ async function show(){
+ preview.replaceChildren()
+ if(o.interactive&&o.model)await (await import('../viewer.js')).show(preview,{...o,model:'../'+o.model},true)
+ else if(o.images.length)el(preview,'img').src='../'+o.images[0]
+ }
+ input(box,t('Pokaż model 3D','Display 3D model'),o,'interactive','checkbox',show)
+ for(const model of [true,false]){
+ const l=el(box,'label',model?'GLB · max 59 MB':'JPG / PNG / WebP')
+ const a=el(l,'input');a.type='file';a.accept=model?'.glb':'image/jpeg,image/png,image/webp'
+ el(l,'small',model?o.model:o.images[0]||'')
+ a.onchange=async()=>{
+ const file=a.files[0];if(!file||uploading)return
+ if(file.size>59000000)return say('Max 59 MB')
+ if(model!==/\.glb$/i.test(file.name))return say('Format!')
+ if(file.size>10000000&&!confirm('> 10 MB. '+t('Kontynuować?','Continue?')))return
+ uploading=true;say(t('Wysyłanie…','Uploading…'))
+ try{
+ const url=await api('upload',file)
+ if(model){o.model=url;o.interactive=true}else{o.images[0]=url;if(!o.model)o.interactive=false}
+ change();render()
+ }finally{uploading=false}
+ }
+ }
+ const settings=el(box,'div','','controls')
+ for(const [k,pl,eng] of [['scale','Skala','Scale'],['rotation','Obrót °','Rotation °'],['speed','Prędkość','Speed'],['x','X','X'],['y','Y','Y']])input(settings,t(pl,eng),o,k,'number',show)
+ show()
+ button(box,t('Usuń pracę','Delete work'),()=>{
+ if(!confirm(t('Usunąć pracę?','Delete work?')))return
+ data.works=data.works.filter(w=>w!==o);data.featured=data.featured.filter(id=>id!==o.id);current=data.works[0]?.id;change();render()
+ })
+}
+function render(){
+ document.documentElement.lang=en?'en':'pl'
+ main.replaceChildren()
+ const h=el(main,'header');el(h,'h2','Wilczek Studio')
+ button(h,en?'PL':'EN',()=>{en=!en;localStorage.wilczekLang=en?'en':'pl';render()})
+ if(!data){
+ const form=el(main,'form');el(form,'h2',t('Ustawienia','Settings'))
+ const pass=el(el(form,'label',t('Hasło','Password')),'input');pass.type='password';pass.required=true;pass.autocomplete='current-password'
+ el(form,'button',t('Zaloguj','Sign in'),'primary')
+ form.onsubmit=async e=>{e.preventDefault();await api('login',{password:pass.value});await start()}
+ return
+ }
+ const link=el(h,'a',t('Galeria ↗','Gallery ↗'));link.href='../';link.target='_blank'
+ button(h,t('Zapisz wszystko','Save all'),async e=>{
+ if(uploading)return
+ const invalid=data.works.find(w=>!w.title.pl.trim()||!w.description.pl.trim()||!(w.scale>0)||[w.width,w.height,w.depth].some(n=>n!=null&&n<=0)||w.published&&!(w.interactive?w.model:w.images[0]))
+ if(invalid){tab=0;current=invalid.id;render();return say(t('Sprawdź tytuł i opis PL, model, skalę oraz wymiary.','Check PL title and description, media, scale and dimensions.'))}
+ if(!data.works.some(w=>w.published&&data.featured.includes(w.id)))return say(t('Dodaj opublikowaną pracę na stół.','Add a published work to the tabletop.'))
+ if(Object.values(data.site).some(v=>!v.pl.trim()))return say(t('Uzupełnij teksty PL','Fill in Polish site text'))
+ e.target.disabled=true
+ try{await api('save',data);dirty=false;render();say(t('Zapisano','Saved'))}finally{e.target.disabled=false}
+ },'primary')
+ button(h,t('Wyloguj','Sign out'),async()=>{if(dirty&&!confirm(t('Odrzucić zmiany?','Discard changes?')))return;await api('logout',{});dirty=false;location.reload()})
+ const nav=el(main,'nav')
+ ;(en?['Works','Tabletop order','Studio & contact','Languages']:['Prace','Kolejność na stole','Studio i kontakt','Języki']).forEach((s,i)=>button(nav,s,()=>{tab=i;render()},tab===i?'on':''))
+ const p=el(main,'section','',tab===0?'columns':'')
+ if(tab===0)editor(p)
+ if(tab===1){
+ el(p,'p',t('Pierwsza opublikowana praca zajmuje środek.','The first published work takes centre stage.'))
+ data.featured.forEach((id,i)=>{
+ const w=data.works.find(w=>w.id===id),row=el(p,'div','','row')
+ el(row,'span',(i+1)+'　'+w.title.pl+(w.published?'':t(' (szkic)',' (draft)')))
+ function move(j){data.featured.splice(j,0,data.featured.splice(i,1)[0]);change();render()}
+ row.draggable=true;row.ondragstart=e=>e.dataTransfer.setData('text/plain',id);row.ondragover=e=>e.preventDefault()
+ row.ondrop=e=>{e.preventDefault();const j=data.featured.indexOf(e.dataTransfer.getData('text/plain'));if(j>=0)move(j)}
+ if(i)button(row,'↑',()=>move(i-1))
+ if(i<data.featured.length-1)button(row,'↓',()=>move(i+1))
+ })
+ }
+ if(tab===2)for(const [k,v] of Object.entries(data.site))field(p,({artist:t('Artysta','Artist'),brand:'Studio',email:'Email',shortBio:t('Wstęp','Introduction'),longBio:t('Biogram','Biography'),seoTitle:'SEO',seoDescription:t('Opis SEO','SEO description'),suggestion:t('Wybór języka','Language prompt')})[k],v)
+ if(tab===3)for(const l of langs){
+ const a=el(el(p,'label',l.toUpperCase()),'input');a.type='checkbox';a.checked=data.enabled.includes(l);a.disabled=l==='pl'
+ a.onchange=()=>{data.enabled=langs.filter(k=>k===l?a.checked:data.enabled.includes(k));change()}
+ }
+}
+async function start(){
+ try{data=await api('state');current=data.works[0]?.id;say('')}catch{data=null}
+ render()
+}
+start()

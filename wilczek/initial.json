@@ -1,0 +1,316 @@
+{
+  "site": {
+    "brand": {
+      "pl": "Wilczek Studio",
+      "en": "Wilczek Studio",
+      "es": "Wilczek Studio",
+      "zh": "Wilczek Studio",
+      "ja": "Wilczek Studio"
+    },
+    "artist": {
+      "pl": "Daniel Wilczek",
+      "en": "Daniel Wilczek",
+      "es": "Daniel Wilczek",
+      "zh": "Daniel Wilczek",
+      "ja": "Daniel Wilczek"
+    },
+    "shortBio": {
+      "pl": "Daniel Wilczek jest rzeźbiarzem. Mieszka i pracuje w Toruniu, mieście urodzenia Mikołaja Kopernika.",
+      "en": "Daniel Wilczek is a sculptor based in Toruń, Poland, the birthplace of Nicolaus Copernicus.",
+      "es": "Daniel Wilczek es escultor. Vive y trabaja en Toruń, Polonia, ciudad natal de Nicolás Copérnico.",
+      "zh": "雕塑家丹尼尔·维尔切克在波兰托伦生活和工作。这里是哥白尼的出生地。",
+      "ja": "彫刻家ダニエル・ヴィルチェクは、コペルニクスが生まれたポーランドのトルンを拠点に活動する。"
+    },
+    "longBio": {
+      "pl": "W rzeźbach Wilczka orbita ma rozpiętość ramion. Oko wyznacza środek układu tylko do chwili, gdy widz zrobi krok w bok. Wystarczy ten krok, by porządek kosmosu zmierzyć własnym ciałem.",
+      "en": "In Wilczek’s sculptures an orbit spans the reach of two arms. An eye marks the centre of a system until the viewer steps sideways. With that step the body becomes a measure of cosmic order.",
+      "es": "En las esculturas de Wilczek, una órbita tiene la envergadura de dos brazos. Un ojo señala el centro del sistema hasta que el espectador da un paso lateral. Con ese paso el cuerpo mide el orden del cosmos.",
+      "zh": "在维尔切克的雕塑中，一条轨道的跨度恰好是双臂展开的长度。一只眼标出星系的中心，直到观者向旁迈出一步。那一步让身体成为衡量宇宙秩序的尺度。",
+      "ja": "ヴィルチェクの彫刻では、軌道の幅は両腕を広げた長さに等しい。目が示す中心は、見る人が横に一歩動くとずれる。その一歩で、身体が宇宙の秩序を測る尺度になる。"
+    },
+    "email": {
+      "pl": "studio@wilczek.studio",
+      "en": "studio@wilczek.studio",
+      "es": "studio@wilczek.studio",
+      "zh": "studio@wilczek.studio",
+      "ja": "studio@wilczek.studio"
+    },
+    "seoTitle": {
+      "pl": "Wilczek Studio — Rzeźba",
+      "en": "Wilczek Studio — Sculpture",
+      "es": "Wilczek Studio — Escultura",
+      "zh": "Wilczek Studio — 雕塑",
+      "ja": "Wilczek Studio — 彫刻"
+    },
+    "seoDescription": {
+      "pl": "Daniel Wilczek jest rzeźbiarzem. Mieszka i pracuje w Toruniu, mieście urodzenia Mikołaja Kopernika.",
+      "en": "Daniel Wilczek is a sculptor based in Toruń, Poland, the birthplace of Nicolaus Copernicus.",
+      "es": "Daniel Wilczek es escultor. Vive y trabaja en Toruń, Polonia, ciudad natal de Nicolás Copérnico.",
+      "zh": "雕塑家丹尼尔·维尔切克在波兰托伦生活和工作。这里是哥白尼的出生地。",
+      "ja": "彫刻家ダニエル・ヴィルチェクは、コペルニクスが生まれたポーランドのトルンを拠点に活動する。"
+    },
+    "suggestion": {
+      "pl": "Czytać po polsku?",
+      "en": "View in English?",
+      "es": "¿Ver en español?",
+      "zh": "切换至中文？",
+      "ja": "日本語で表示しますか？"
+    }
+  },
+  "works": [
+    {
+      "id": "w0",
+      "title": {
+        "pl": "Mikołaj Kopernik",
+        "en": "Nicolaus Copernicus",
+        "es": "Nicolás Copérnico",
+        "zh": "尼古拉·哥白尼",
+        "ja": "ニコラウス・コペルニクス"
+      },
+      "description": {
+        "pl": "Turkus i róż przecinają twarz, włosy i ramiona popiersia.",
+        "en": "Turquoise and pink cross the face, hair and shoulders of the bust.",
+        "es": "El turquesa y el rosa recorren el rostro, el pelo y los hombros del busto.",
+        "zh": "青绿与粉红的格纹横跨半身像的脸庞、头发和双肩。",
+        "ja": "胸像の顔、髪、肩をターコイズとピンクの格子が横切る。"
+      },
+      "year": "",
+      "materials": {
+        "pl": "—",
+        "en": "—",
+        "es": "—",
+        "zh": "—",
+        "ja": "—"
+      },
+      "images": [
+        "sculp06A.jpg",
+        "sculp06B.jpg"
+      ],
+      "model": "work0.glb",
+      "published": true,
+      "interactive": true,
+      "speed": 1,
+      "scale": 1,
+      "rotation": 0,
+      "x": 0,
+      "y": 0,
+      "width": null,
+      "height": null,
+      "depth": null
+    },
+    {
+      "id": "w1",
+      "title": {
+        "pl": "Lampa",
+        "en": "Lamp",
+        "es": "Lámpara",
+        "zh": "灯",
+        "ja": "ランプ"
+      },
+      "description": {
+        "pl": "Pod światłem widać oczy, kolce i plamy koloru.",
+        "en": "Eyes, spikes and patches of colour sit beneath the light.",
+        "es": "Bajo la luz se ven ojos, púas y manchas de color.",
+        "zh": "灯光下可见眼睛、尖刺和色块。",
+        "ja": "光の下に目と突起と色の斑点が並ぶ。"
+      },
+      "year": "",
+      "materials": {
+        "pl": "—",
+        "en": "—",
+        "es": "—",
+        "zh": "—",
+        "ja": "—"
+      },
+      "images": [
+        "sculp01A.jpg",
+        "sculp01B.jpg",
+        "sculp01C.jpg",
+        "sculp01E.jpg",
+        "sculp01F.jpg"
+      ],
+      "model": "work1.glb",
+      "published": true,
+      "interactive": true,
+      "speed": 1,
+      "scale": 1,
+      "rotation": 0,
+      "x": 0,
+      "y": 0,
+      "width": null,
+      "height": null,
+      "depth": null
+    },
+    {
+      "id": "w2",
+      "title": {
+        "pl": "Czerń i biel",
+        "en": "Black and white",
+        "es": "Blanco y negro",
+        "zh": "黑与白",
+        "ja": "白と黒"
+      },
+      "description": {
+        "pl": "Czarne pasy otaczają białą podstawę.",
+        "en": "Black bands wrap around the white base.",
+        "es": "Franjas negras rodean la base blanca.",
+        "zh": "黑色条纹环绕白色底座。",
+        "ja": "白い台座に黒い帯が巡る。"
+      },
+      "year": "",
+      "materials": {
+        "pl": "—",
+        "en": "—",
+        "es": "—",
+        "zh": "—",
+        "ja": "—"
+      },
+      "images": [
+        "sculp02.jpg"
+      ],
+      "model": "work2.glb",
+      "published": true,
+      "interactive": true,
+      "speed": 1,
+      "scale": 1,
+      "rotation": 0,
+      "x": 0,
+      "y": 0,
+      "width": null,
+      "height": null,
+      "depth": null
+    },
+    {
+      "id": "w3",
+      "title": {
+        "pl": "Róż i złoto",
+        "en": "Pink and gold",
+        "es": "Rosa y dorado",
+        "zh": "粉与金",
+        "ja": "ピンクと金色"
+      },
+      "description": {
+        "pl": "Złoty element łączy różowe formy.",
+        "en": "A gold element joins the pink forms.",
+        "es": "Una pieza dorada une las formas rosas.",
+        "zh": "金色部分连接粉色形体。",
+        "ja": "金色の部分がピンクの形をつなぐ。"
+      },
+      "year": "",
+      "materials": {
+        "pl": "—",
+        "en": "—",
+        "es": "—",
+        "zh": "—",
+        "ja": "—"
+      },
+      "images": [
+        "sculp03.jpg"
+      ],
+      "model": "work3.glb",
+      "published": true,
+      "interactive": true,
+      "speed": 1,
+      "scale": 1,
+      "rotation": 0,
+      "x": 0,
+      "y": 0,
+      "width": null,
+      "height": null,
+      "depth": null
+    },
+    {
+      "id": "w4",
+      "title": {
+        "pl": "Zieleń i żółć",
+        "en": "Green and yellow",
+        "es": "Verde y amarillo",
+        "zh": "绿与黄",
+        "ja": "緑と黄色"
+      },
+      "description": {
+        "pl": "Nad trójkątami podstawy powtarzają się kręgi.",
+        "en": "Circles repeat above a base of triangles.",
+        "es": "Los círculos se repiten sobre una base de triángulos.",
+        "zh": "圆形在三角纹底座上方重复出现。",
+        "ja": "三角模様の台座の上に円が重なる。"
+      },
+      "year": "",
+      "materials": {
+        "pl": "—",
+        "en": "—",
+        "es": "—",
+        "zh": "—",
+        "ja": "—"
+      },
+      "images": [
+        "sculp04.jpg"
+      ],
+      "model": "work4.glb",
+      "published": true,
+      "interactive": true,
+      "speed": 1,
+      "scale": 1,
+      "rotation": 0,
+      "x": 0,
+      "y": 0,
+      "width": 15,
+      "height": 30,
+      "depth": null
+    },
+    {
+      "id": "w5",
+      "title": {
+        "pl": "Pasy",
+        "en": "Stripes",
+        "es": "Franjas",
+        "zh": "条纹",
+        "ja": "縞"
+      },
+      "description": {
+        "pl": "Linie zbiegają się w przewężeniach.",
+        "en": "Lines converge where the form narrows.",
+        "es": "Las líneas convergen donde la forma se estrecha.",
+        "zh": "线条在形体收窄处汇聚。",
+        "ja": "くびれに沿って線が集まる。"
+      },
+      "year": "",
+      "materials": {
+        "pl": "—",
+        "en": "—",
+        "es": "—",
+        "zh": "—",
+        "ja": "—"
+      },
+      "images": [
+        "sculp05.jpg"
+      ],
+      "model": "work5.glb",
+      "published": true,
+      "interactive": true,
+      "speed": 1,
+      "scale": 1,
+      "rotation": 0,
+      "x": 0,
+      "y": 0,
+      "width": null,
+      "height": null,
+      "depth": null
+    }
+  ],
+  "featured": [
+    "w0",
+    "w1",
+    "w2",
+    "w3",
+    "w4",
+    "w5"
+  ],
+  "enabled": [
+    "pl",
+    "en",
+    "es",
+    "zh",
+    "ja"
+  ]
+}
