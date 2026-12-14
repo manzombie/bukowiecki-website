@@ -38,7 +38,7 @@ const THEMES={
  floor:{color:0x05060a,texture:'grid',roughness:.22,metalness:.48,reflectivity:.19},
  grid:{on:true,color:0x00f0ff,opacity:.82,emissive:1.15},ring:{style:'trail',color:0xff2bd6},
  lights:[['hemisphere',0xd4d2ff,.64,[0,1,0]],['key',0xff64ce,1.76,[-7,8,6]],['rim',0x00f0ff,3.5,[2,4,-8]]],
- bloom:{on:true,strength:1.2,threshold:.2},highlight:'scan'}
+ bloom:{on:true,strength:.72,threshold:.16},highlight:'scan'}
 }
 const styleNames={
  pl:['Styl','Galeria w świetle','Marmurowy noir','Neonowa siatka'],
@@ -55,7 +55,19 @@ const initialStyle=[urlStyle,stored,'spotlight'].find(k=>themeKeys.includes(k))
 const ui=styleNames[l]
 const controls=document.createElement('div')
 controls.id='styles'
-controls.innerHTML='<div class="themes">'+themeKeys.map((k,i)=>'<button data-style="'+k+'">'+ui[i+1]+'</button>').join('<span>/</span>')+'</div><label>'+ui[0]+' ▾<select aria-label="'+ui[0]+'">'+themeKeys.map((k,i)=>'<option value="'+k+'">'+ui[i+1]+'</option>').join('')+'</select></label>'
+const symbols=[
+ `<defs><linearGradient id="beam" x2="0" y2="1"><stop stop-color="#ffc677" stop-opacity=".1"/><stop offset="1" stop-color="#ffdfac"/></linearGradient></defs>
+ <rect width="80" height="40" fill="#321d16"/><path d="M36 3h8l22 27H14Z" fill="url(#beam)"/>
+ <ellipse cx="40" cy="30" rx="26" ry="5" fill="#fff1cf"/><ellipse cx="40" cy="30" rx="17" ry="3" fill="none" stroke="#273787" stroke-width="1.8" stroke-dasharray="2 3"/>
+ <path d="M35 5h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+ `<rect width="80" height="40" fill="#171514"/><path d="M-1 35L16 23 19 16 35 10 42 0M14 25L22 25 29 18M48 40L58 29 59 24 76 12 81 3M59 24L72 21 77 24" stroke="#b4ada5" opacity=".55" fill="none"/>
+ <g fill="none" stroke="#eec87e" stroke-width="2.2"><path d="M26 9H54M30 13H50M33 16V28M40 16V28M47 16V28M30 31H50M26 35H54"/><circle cx="29" cy="13" r="3"/><circle cx="51" cy="13" r="3"/></g>`,
+ `<rect width="80" height="40" fill="#06091c"/><path d="M0 21H80M0 25H80M0 31H80M0 39H80M40 21V40M33 21L17 40M47 21L63 40M26 21L-6 40M54 21L86 40" stroke="#00f0ff" fill="none"/>
+ <path d="M26 19a14 14 0 0 1 28 0Z" fill="#ff2bd6"/><path d="M25 14H55M25 17H55" stroke="#06091c" stroke-width="1.5"/>`
+]
+controls.innerHTML='<div class="themes" role="group" aria-label="'+ui[0]+'">'+themeKeys.map((k,i)=>
+ `<button data-style="${k}" aria-label="${ui[i+1]}"><svg aria-hidden="true" viewBox="0 0 80 40">${symbols[i]}</svg></button>`
+).join('')+'</div>'
 q('header').append(controls)
 const roman=num=>{let s='';for(const [value,symbol] of [[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(num>=value){s+=symbol;num-=value}return s}
 let theme=initialStyle,fromWeights=[0,0,0],weights=themeKeys.map(k=>+(k===theme)),transitionStart=-Infinity,selectedAt=0
@@ -76,14 +88,12 @@ function applyTheme(name,initial=false){
  document.body.dataset.theme=THEMES[name].skin
  for(const k of themeKeys)document.body.classList.toggle('skin-'+k,k===name)
  controls.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',el.dataset.style===name))
- controls.querySelector('select').value=name
  for(const link of document.querySelectorAll('nav a')){const url=new URL(link.href);url.searchParams.set('style',name);link.href=url}
  try{localStorage.setItem('wilczek-theme',name)}catch{}
  if(!initial&&urlStyle!==null){const url=new URL(location.href);url.searchParams.set('style',name);history.replaceState(null,'',url)}
  updateLabels()
 }
 controls.querySelectorAll('button').forEach(el=>el.onclick=()=>applyTheme(el.dataset.style))
-controls.querySelector('select').onchange=e=>applyTheme(e.target.value)
 document.fonts.addEventListener('loadingdone',updateLabels)
 const mixStyle={value:new T.Vector3()},clock={value:0},rez={value:1}
 const ambient=new T.HemisphereLight(0xf5f3ff,0xafa0fa,1.65)
@@ -250,7 +260,7 @@ post.add(new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
  }
  if(mode.y>0.){
  float cone=abs(st.x-.49-.03*sin(tick*.32))/(.095+.32*(1.-st.y));
- col+=mode.y*vec3(.055,.042,.026)*exp(-cone*cone*2.)*smoothstep(.15,1.,st.y);
+ col+=smoothstep(0.,1.,texture2D(image,st).a)*mode.y*vec3(.055,.042,.026)*exp(-cone*cone*2.)*smoothstep(.15,1.,st.y);
  col*=1.-mode.y*.55*smoothstep(.33,.72,length(st-.5));
  }
  gl_FragColor=vec4(col,1.);
@@ -282,7 +292,7 @@ const meshes=[]
 // Every work uses the same local-coordinate cut plane and surface grain.
 function ink(mesh,state){
  const old=mesh.material
- const mat=new T.MeshStandardMaterial({roughness:.72,map:old.map,color:old.color||0x2347cd,side:T.DoubleSide,alphaTest:.25})
+ const mat=new T.MeshStandardMaterial({roughness:.72,vertexColors:!!old.vertexColors,fog:false,map:old.map,color:old.color||0x2347cd,side:T.DoubleSide,alphaTest:.25})
  mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,{level:state.level,lit:state.lit,mode:mixStyle,rez})
  shader.vertexShader='varying vec3 localPos;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nlocalPos=position;')
@@ -290,23 +300,22 @@ function ink(mesh,state){
  float noise=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.54);
  float line=localPos.y+0.009*sin(localPos.x*35.)+0.012*noise;
  if(line>level)discard;
- float hatch=smoothstep(.5,1.,sin(dot(localPos,vec3(114.,92.,35.))+noise*1.12));
- float stroke=smoothstep(.72,1.,sin(line*192.+localPos.x*4.));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.8),.028*noise+.15*hatch);
- diffuseColor.rgb*=1.-.34*stroke;
  if(level-line<.036)diffuseColor.rgb=vec3(.01,.06,.75);
  `).replace('#include <opaque_fragment>',`
- float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.6);
- outgoingLight+=mode.y*lit*fres*vec3(.98,.58,.15);
- if(mode.z>0.){
+ // Keep the artwork under the same neutral studio light in each room.
+ vec3 keyDir=normalize(mat3(viewMatrix)*vec3(-7.,15.,6.));
+ float key=max(dot(normal,keyDir),0.);
+ float soft=.48+.12*normal.y+.56*key;
+ outgoingLight=diffuseColor.rgb*soft+vec3(.025)*pow(max(dot(normal,normalize(keyDir+normalize(vViewPosition))),0.),24.);
+ if(mode.z>0. && rez<1. && lit>0.){
+ float scan=smoothstep(rez,rez+.03,localPos.y);
  vec3 cell=localPos*24.;
  vec3 wire=abs(fract(cell)-.5)/max(fwidth(cell),vec3(.001));
  float lines=1.-smoothstep(.08,.75,min(wire.x,min(wire.y,wire.z)));
- float scan=lit*smoothstep(rez,rez+.03,localPos.y);
- outgoingLight=mix(outgoingLight,vec3(.004),scan*mode.z);
- outgoingLight+=mode.z*mix(vec3(0.,.8,1.),vec3(1.,.025,.49),smoothstep(-.2,.2,localPos.x))*(.35*fres+lines*(.075+.64*scan)+scan*exp(-abs(localPos.y-rez)*70.));
+ outgoingLight=mix(outgoingLight,vec3(.004)+lines*vec3(0.,.65,.8),scan*mode.z);
  }
  #include <opaque_fragment>
+ gl_FragColor.a=0.; // Offscreen alpha masks artwork out of the bloom source.
  `)
  }
  mesh.castShadow=true;mesh.material=mat
@@ -654,7 +663,11 @@ function frame(now){
  renderer.setRenderTarget(buffer)
  renderer.render(scene,camera)
  if(weights[2]>.001&&THEMES.neon.bloom.on){
-  bloom??=new UnrealBloomPass(new T.Vector2(640,360),1,.35,THEMES.neon.bloom.threshold)
+  if(!bloom){
+   bloom=new UnrealBloomPass(new T.Vector2(640,360),1,.35,THEMES.neon.bloom.threshold)
+   const filter=bloom.materialHighPassFilter
+   filter.fragmentShader=filter.fragmentShader.replace('luminance( texel.xyz )','texel.a * luminance( texel.xyz )')
+  }
   bloom.strength=weights[2]*THEMES.neon.bloom.strength
   bloom.render(renderer,null,buffer,0,false)
  }

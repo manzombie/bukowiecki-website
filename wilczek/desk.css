@@ -114,3 +114,18 @@ header nav{top:64px;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){.skin-neon :is(button,a):hover{animation:none}}
 .tag em{flex:none;white-space:nowrap}
+
+/* Miniature room studies */
+#styles .themes{display:flex;gap:clamp(6px,1vw,14px)}
+#styles button{display:grid;place-items:center;min-height:44px;padding:0;opacity:.75;transition:opacity .18s,transform .18s}
+#styles svg{display:block;width:clamp(50px,5vw,78px);border-radius:50% / 88%;box-shadow:0 0 0 1px #ffffff55,0 3px 9px #0007}
+#styles button:is(:hover,:focus-visible,[aria-pressed=true]){opacity:1}
+#styles button[aria-pressed=true] svg{outline:1.5px solid var(--ink);outline-offset:3px}
+#styles button:hover{transform:translateY(-2px)}
+header nav{top:51px}
+@media(max-width:599px){
+ #styles button svg{width:clamp(36px,11vw,50px)}
+ #styles .themes{gap:8px}
+ header nav{top:54px}
+}
+@media(max-width:370px){#home{font-size:18px}.skin-neon #home{font-size:14px}}
