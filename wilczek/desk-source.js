@@ -37,7 +37,8 @@ const sheet=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
  float grid=1.-smoothstep(.05,.95,min(g.x,g.y));
  vec3 color=mix(vec3(.99,.91,.79),vec3(.54,.38,.29),smoothstep(.34,.98,d));
  color*=1.-grid*.23*vec3(1.,.85,.32);
- color=mix(vec3(.0203,.008,.0052),color,1.-smoothstep(.49,1.03,d));
+ float falloff=mix(smoothstep(.49,1.03,d),smoothstep(.49,1.31,d),smoothstep(.67,1.31,d));
+ color=mix(vec3(.0203,.008,.0052),color,1.-falloff);
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
  }`

@@ -4232,7 +4232,8 @@ void main() {
  float grid=1.-smoothstep(.05,.95,min(g.x,g.y));
  vec3 color=mix(vec3(.99,.91,.79),vec3(.54,.38,.29),smoothstep(.34,.98,d));
  color*=1.-grid*.23*vec3(1.,.85,.32);
- color=mix(vec3(.0203,.008,.0052),color,1.-smoothstep(.49,1.03,d));
+ float falloff=mix(smoothstep(.49,1.03,d),smoothstep(.49,1.31,d),smoothstep(.67,1.31,d));
+ color=mix(vec3(.0203,.008,.0052),color,1.-falloff);
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
  }`}));Oi.rotation.x=-Math.PI/2;var lr=new dt(Oi.geometry,new Ur({color:3347749,opacity:.43}));lr.rotation.x=-Math.PI/2;lr.receiveShadow=!0;Gi.add(Oi,lr);var ac=_i(),Kn=_i(),Bi=new Map,_s=null;function xs(i,e,t){Kn.set(_t(i,-.68,.68),_t(e,-.45,.45),_t(t,-.45,.64)),an=!0}function x_(){xs(0,0,0),jn=0,an=!0}function nf(){let[i,e]=[...Bi.values()];return{x:(i.x+e.x)/2,y:(i.y+e.y)/2,d:Math.hypot(i.x-e.x,i.y-e.y)}}var lc=new qt(1,1,{depthTexture:new Rn(1,1),samples:2}),sf=new Vs,v_=new di(-1,1,1,-1,0,2),hc={image:{value:lc.texture},depthMap:{value:lc.depthTexture},pixel:{value:new Oe},focus:{value:0},span:{value:1}};sf.add(new dt(new Un(2,2),new un({uniforms:hc,depthTest:!1,depthWrite:!1,vertexShader:"varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}",fragmentShader:`varying vec2 st;uniform sampler2D image,depthMap;uniform vec2 pixel;uniform float focus,span;
