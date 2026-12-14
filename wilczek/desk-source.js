@@ -254,12 +254,16 @@ desk.onpointermove=e=>{
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,o=drag.origin
  if(drag.ring){
  target=drag.angle+dx/Math.min(W*.195,260)*increment
+ tilt=clamp(drag.tilt+dy/H*1.35,-.235,.52)
  dirty=true
- }else if(drag.pan)moveView(o.x-dx/W*(1-o.z),o.y+dy/H*(1-o.z),o.z)
+ }else if(drag.pan){
+ moveView(o.x-dx/W*(1-o.z),o.y+(e.altKey?dy/H*(1-o.z):0),o.z)
+ if(!e.altKey)tilt=clamp(drag.tilt+dy/H*1.35,-.235,.52)
+ }
  else{
  if(selected<0)target=drag.angle+dx/W*TAU
  else spinTo=drag.spin+dx/W*TAU
- tilt=clamp(drag.tilt+dy/H,-.29,.35);dirty=true
+ tilt=clamp(drag.tilt+dy/H*1.35,-.235,.52);dirty=true
  }
  }else if(!e.target.closest('button,a,dialog,#detail'))hover=hit(e)
  else hover=-1
@@ -307,7 +311,7 @@ onkeydown=e=>{
  e.preventDefault()
  const x=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),y=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp')
  if(about.open)move(about.offsetLeft+x*20,about.offsetTop+y*20)
- else if(x)step(x);else tilt=clamp(tilt+y*.1,-.29,.35)
+ else if(x)step(x);else tilt=clamp(tilt+y*.1,-.235,.52)
  dirty=true
  }}
 const smooth=(a,b)=>reduced?b:a+(b-a)*.14
@@ -320,10 +324,10 @@ function frame(now){
  previous=now
 
  rotation=smooth(rotation,target);lift=smooth(lift,tilt);spin=smooth(spin,spinTo)
- const base=.38,pitch=base+lift*.45+(reduced?0:py*.025)
+ const base=.38,pitch=base+lift+(reduced?0:py*.025)
  const vh=H/unit,vw=W/unit,dist=vh/(2*Math.tan(camera.fov*Math.PI/360))
  eye.lerp(goal,reduced?1:.16)
- const along=dist*(1-eye.z),up=eye.y*vh
+ const along=dist*(1-eye.z+Math.max(0,lift)*(selected<0?.84:.1)),up=eye.y*vh
  camera.position.set(eye.x*vw,Math.max(-.12*vh+.25,Math.sin(pitch)*along+Math.cos(pitch)*up),Math.cos(pitch)*along-Math.sin(pitch)*up)
  camera.rotation.x=-pitch
  camera.updateMatrixWorld()

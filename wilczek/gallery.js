@@ -11,4 +11,4 @@ const links=d.enabled.map(k=>`<a data-lang="${k}" data-suggestion="${escape(d.si
 const works=d.featured.map(id=>d.works.find(w=>w.id===id)).filter(Boolean)
 document.querySelector('#mount').innerHTML=tabletop(d,l,links,works,raw)
 await import('./language.js')
-await import('./desk.js')
+await import('./desk.js?v=tilt2')

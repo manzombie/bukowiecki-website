@@ -1,3 +1,4 @@
+import {translate} from './translate.js'
 const main=document.querySelector('main'),langs=['pl','en','es','zh','ja']
 let en=localStorage.wilczekLang==='en',data,dirty=false,tab=0,current,uploading=false
 const t=(pl,eng)=>en?eng:pl
@@ -20,16 +21,16 @@ function input(p,label,o,k,type='text',callback){
  a.oninput=()=>{o[k]=type==='checkbox'?a.checked:type==='number'?(a.value===''?null:+a.value):a.value;change();callback?.()}
  return a
 }
-function field(p,label,values){
+function field(p,label,values,review={}){
  const box=el(p,'div',label,'field'),bar=el(box,'div','','tabs'),a=el(box,'textarea')
  a.setAttribute('aria-label',label)
  let l='pl'
  function refresh(){
  bar.replaceChildren()
- for(const k of langs)button(bar,k.toUpperCase()+(values[k]?.trim()?'':' !'),()=>{l=k;load()},k===l?'on':values[k]?.trim()?'':'missing')
+ for(const k of langs)button(bar,k.toUpperCase()+(review[k]?' ★':values[k]?.trim()?'':' !'),()=>{l=k;load()},k===l?'on':values[k]?.trim()?'':'missing')
  }
  function load(){refresh();a.value=values[l]||'';a.placeholder=values.pl||''}
- a.oninput=()=>{values[l]=a.value;refresh();change()}
+ a.oninput=()=>{delete review[l];values[l]=a.value;refresh();change()}
  load()
 }
 function editor(p){
@@ -46,13 +47,15 @@ function editor(p){
  input(row,t('Opublikowana','Published'),o,'published','checkbox')
  const featured={yes:data.featured.includes(o.id)}
  input(row,t('Na stole','On tabletop'),featured,'yes','checkbox',()=>{data.featured=data.featured.filter(id=>id!==o.id);if(featured.yes)data.featured.push(o.id)})
- field(box,t('Tytuł','Title'),o.title);field(box,t('Opis','Description'),o.description)
+ el(box,'small',t('Zapis uzupełnia brakujące tłumaczenia z polskiego. ★ Do sprawdzenia.','Saving fills missing translations from Polish. ★ Needs review.'))
+ if(Object.values(o.review||{}).some(v=>Object.values(v).some(Boolean)))button(box,t('Zatwierdź tłumaczenia tej pracy','Approve translations for this work'),()=>{o.review={};change();render()})
+ field(box,t('Tytuł','Title'),o.title,o.review?.title);field(box,t('Opis','Description'),o.description,o.review?.description)
  el(box,'h3',t('Wymiary w cm','Dimensions in cm'))
  const sizes=el(box,'div','','controls')
  for(const [k,pl,eng] of [['width','Szerokość','Width'],['height','Wysokość','Height'],['depth','Głębokość','Depth']])input(sizes,t(pl,eng),o,k,'number').min=0
  el(box,'small',t('Puste pola nie pokazują liczb.','Leave unknown measurements blank.'))
  input(box,t('Rok','Year'),o,'year','number')
- field(box,t('Materiał','Material'),o.materials)
+ field(box,t('Materiał','Material'),o.materials,o.review?.materials)
  el(box,'h3',t('Model i zdjęcie','Model and photo'))
  const preview=el(box,'div','','preview')
  async function show(){
@@ -106,7 +109,12 @@ function render(){
  if(!data.works.some(w=>w.published&&data.featured.includes(w.id)))return say(t('Dodaj opublikowaną pracę na stół.','Add a published work to the tabletop.'))
  if(Object.values(data.site).some(v=>!v.pl.trim()))return say(t('Uzupełnij teksty PL','Fill in Polish site text'))
  e.target.disabled=true
- try{await api('save',data);dirty=false;render();say(t('Zapisano','Saved'))}finally{e.target.disabled=false}
+ main.inert=true
+ try{
+ const {added,left}=await translate(data.works,say,t)
+ await api('save',data);dirty=false;render()
+ say(left?t('Zapisano. Brak tłumaczeń: ','Saved. Missing translations: ')+left:added?t('Zapisano. Do sprawdzenia: ','Saved. Review translations: ')+added:t('Zapisano','Saved'))
+ }finally{e.target.disabled=false;main.inert=false}
  },'primary')
  button(h,t('Wyloguj','Sign out'),async()=>{if(dirty&&!confirm(t('Odrzucić zmiany?','Discard changes?')))return;await api('logout',{});dirty=false;location.reload()})
  const nav=el(main,'nav')
