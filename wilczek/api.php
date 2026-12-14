@@ -27,7 +27,7 @@ $local=in_array($_SERVER['HTTP_HOST'],['localhost:3188','127.0.0.1:3188'],true);
 if(!$local && empty($_SERVER['HTTPS']))reply('HTTPS required',403);
 if (PHP_SAPI==='cli-server' && $local) session_save_path(dirname(__DIR__,2).'/php-test/sessions');
 session_name('wilczekOwner');
-session_set_cookie_params(['path'=>'/wilczek/','secure'=>!$local,'httponly'=>true,'samesite'=>'Strict']);
+session_set_cookie_params(['path'=>rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/','secure'=>!$local,'httponly'=>true,'samesite'=>'Strict']);
 session_start();
 if($action!=='state' && ($_SERVER['REQUEST_METHOD']!=='POST'||($_SERVER['HTTP_X_WILCZEK']??'')!=='settings'))reply('Invalid request',403);
 if($action==='login'){
@@ -40,6 +40,7 @@ if($action==='login'){
 if(($_SESSION['until']??0)<time())reply('Sign in',401);
 if($action==='logout'){session_destroy();reply(true);}
 if($action==='state')reply(records());
+if(in_array($action,['chat','connect','configured'],true))require __DIR__.'/assistant.php';
 if($action==='upload'){
     $buf=file_get_contents('php://input',false,null,0,59000001);
     if(strlen($buf)>59000000||strlen($buf)<20)reply('File size',413);

@@ -118,8 +118,9 @@ function render(){
  },'primary')
  button(h,t('Wyloguj','Sign out'),async()=>{if(dirty&&!confirm(t('Odrzucić zmiany?','Discard changes?')))return;await api('logout',{});dirty=false;location.reload()})
  const nav=el(main,'nav')
- ;(en?['Works','Tabletop order','Studio & contact','Languages']:['Prace','Kolejność na stole','Studio i kontakt','Języki']).forEach((s,i)=>button(nav,s,()=>{tab=i;render()},tab===i?'on':''))
+ ;(en?['Works','Tabletop order','Studio & contact','Languages','AI chat']:['Prace','Kolejność na stole','Studio i kontakt','Języki','Asystent AI']).forEach((s,i)=>button(nav,s,()=>{tab=i;render()},tab===i?'on':''))
  const p=el(main,'section','',tab===0?'columns':'')
+ if(tab===4)chat(p).catch(e=>say(e.message))
  if(tab===0)editor(p)
  if(tab===1){
  el(p,'p',t('Pierwsza opublikowana praca zajmuje środek.','The first published work takes centre stage.'))
@@ -144,3 +145,85 @@ async function start(){
  render()
 }
 start()
+
+const historyAI=[]
+let draft=null,waiting=false
+function propose(edits){
+ const copy=structuredClone(data),lines=[]
+ const invalid=()=>{throw Error(t('Nie można zastosować tej propozycji.','Unsupported proposal.'))}
+ for(const {id,field,lang,value} of edits){
+  const site=id==='site',o=site?copy.site:copy.works.find(w=>w.id===id)
+  if(!o)invalid()
+  const name=site?'Studio':o.title.pl
+  let old
+  if((site?['shortBio','longBio','seoTitle','seoDescription']:['title','description','materials']).includes(field)){
+   if(!langs.includes(lang)||typeof value!=='string'||!value.trim()||value.length>4000||/[<>]/.test(value))invalid()
+   old=o[field][lang];o[field][lang]=value
+   if(!site&&lang!=='pl'){
+    o.review??={};o.review[field]??={};o.review[field][lang]=true
+   }
+  }else{
+   if(site||!Number.isFinite(value)||value<=0||value>100000)invalid()
+   if(field==='position'){
+    const ids=copy.featured.filter(i=>copy.works.some(w=>w.id===i&&w.published))
+    old=ids.indexOf(id)+1
+    if(!old||!Number.isInteger(value)||value>ids.length)invalid()
+    ids.splice(value-1,0,ids.splice(old-1,1)[0])
+    const visible=new Set(ids);copy.featured=copy.featured.map(i=>visible.has(i)?ids.shift():i)
+   }else{
+    if(!['width','height','depth','year'].includes(field)||field==='year'&&(!Number.isInteger(value)||value>9999))invalid()
+    old=o[field];o[field]=value
+   }
+  }
+  const pl={position:'Pozycja',title:'Tytuł',description:'Opis',materials:'Materiał',width:'Szerokość',height:'Wysokość',depth:'Głębokość',year:'Rok',shortBio:'Wstęp',longBio:'Biogram',seoDescription:'Opis SEO',seoTitle:'Tytuł SEO'}
+  lines.push(name+' · '+(en?field:pl[field])+' '+(lang||'')+'\n'+(old??'—')+' → '+value)
+ }
+ return {copy,lines,before:JSON.stringify(data)}
+}
+async function chat(p){
+ p.className='assistant'
+ el(p,'h3','Claude Haiku')
+ if(!await api('configured',{})){
+  el(p,'p',t('Jednorazowe połączenie z Anthropic. Klucz pozostaje na serwerze.','Connect Anthropic once. The key stays on the server.'))
+  const key=el(el(p,'label','Anthropic API key'),'input')
+  key.type='password';key.autocomplete='off'
+  button(p,t('Połącz','Connect'),async e=>{
+   e.target.disabled=true
+   try{await api('connect',{key:key.value});say('');render()}finally{key.value='';e.target.disabled=false}
+  },'primary')
+  return
+ }
+ el(p,'small',t('Wiadomości i teksty galerii trafiają do Anthropic. Po sprawdzeniu zmian wybierz „Zastosuj”, a potem „Zapisz wszystko”.','Messages and gallery text go to Anthropic. Review changes, then choose Apply and Save all.'))
+ const log=el(p,'div','','messages');log.setAttribute('role','log')
+ for(const m of historyAI)el(log,'p',m.text,m.role)
+ if(draft&&draft.before!==JSON.stringify(data))draft=null
+ if(draft){
+  for(const line of draft.lines)el(log,'pre',line)
+  button(log,t('Zastosuj','Apply'),()=>{data=draft.copy;draft=null;change();render()},'primary')
+  button(log,t('Odrzuć','Discard'),()=>{draft=null;render()})
+ }
+ log.scrollTop=log.scrollHeight
+ const a=el(p,'textarea');a.maxLength=1500
+ a.placeholder=t('Np. Ustaw Lampę na środku stołu.','Try moving Lampa to the centre.')
+ a.setAttribute('aria-label',t('Wiadomość','Message'))
+ const send=button(p,waiting?'…':t('Wyślij','Send'),async()=>{
+  const message=a.value.trim()
+  if(!message||waiting)return
+  const works=data.works.map(({id,title,description,materials,width,height,depth,year})=>({id,title,description,materials,width,height,depth,year}))
+  const order=data.featured.filter(id=>data.works.some(w=>w.id===id&&w.published))
+  const {shortBio,longBio,seoTitle,seoDescription}=data.site
+  const body={works,order,site:{shortBio,longBio,seoTitle,seoDescription},history:historyAI.slice(-6),message}
+  const before=JSON.stringify(data)
+  waiting=true;draft=null;historyAI.push({role:'user',text:message});render()
+  try{
+   const {answer,edits}=await api('chat',body)
+   if(before!==JSON.stringify(data))throw Error(t('Galeria zmieniona. Spróbuj ponownie.','Gallery changed. Try again.'))
+   if(edits.length)draft=propose(edits)
+   historyAI.push({role:'reply',text:answer})
+  }catch(e){historyAI.push({role:'reply',text:e.message})}
+  finally{waiting=false;render()}
+ },'primary')
+ send.disabled=a.disabled=waiting
+ a.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click()}}
+ button(p,t('Wyczyść rozmowę','Clear chat'),()=>{historyAI.length=0;draft=null;render()}).disabled=waiting
+}
