@@ -118,8 +118,9 @@ function render(){
  },'primary')
  button(h,t('Wyloguj','Sign out'),async()=>{if(dirty&&!confirm(t('Odrzucić zmiany?','Discard changes?')))return;await api('logout',{});dirty=false;location.reload()})
  const nav=el(main,'nav')
- ;(en?['Works','Tabletop order','Studio & contact','Languages','AI chat']:['Prace','Kolejność na stole','Studio i kontakt','Języki','Asystent AI']).forEach((s,i)=>button(nav,s,()=>{tab=i;render()},tab===i?'on':''))
+ ;(en?['Works','Tabletop order','Studio & contact','Languages','AI chat','Security']:['Prace','Kolejność na stole','Studio i kontakt','Języki','Asystent AI','Bezpieczeństwo']).forEach((s,i)=>button(nav,s,()=>{tab=i;render()},tab===i?'on':''))
  const p=el(main,'section','',tab===0?'columns':'')
+ if(tab===5)security(p)
  if(tab===4)chat(p).catch(e=>say(e.message))
  if(tab===0)editor(p)
  if(tab===1){
@@ -226,4 +227,39 @@ async function chat(p){
  send.disabled=a.disabled=waiting
  a.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click()}}
  button(p,t('Wyczyść rozmowę','Clear chat'),()=>{historyAI.length=0;draft=null;render()}).disabled=waiting
+}
+
+function security(p){
+ const form=el(p,'form')
+ form.style.margin='2rem auto'
+ el(form,'h3',t('Zmiana hasła','Change password'))
+ el(form,'p',t('Hasło jest wspólne dla całego panelu. Po zmianie inne sesje wygasną.','This panel uses one shared password. Changing it signs out other sessions.'))
+ function password(label,auto){
+  const input=el(el(form,'label',label),'input')
+  input.type='password';input.autocomplete=auto;input.required=true
+  return input
+ }
+ const old=password(t('Obecne hasło','Current password'),'current-password')
+ const next=password(t('Nowe hasło','New password'),'new-password')
+ const confirm=password(t('Powtórz nowe hasło','Confirm new password'),'new-password')
+ el(form,'small',t('Minimum 12 znaków. Możesz użyć kilku słów.','Use at least 12 characters. A short phrase works well.'))
+ const status=el(form,'p')
+ status.setAttribute('role','status')
+ const submit=el(form,'button',t('Zapisz hasło','Save password'),'primary')
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(submit.disabled)return
+  if(!next.value.trim()||[...next.value].length<12)return status.textContent=t('Wpisz minimum 12 znaków.','Enter at least 12 characters.')
+  if(next.value!==confirm.value)return status.textContent=t('Nowe hasła nie są identyczne.','New passwords do not match.')
+  if(old.value===next.value)return status.textContent=t('Wybierz inne hasło.','Choose a different password.')
+  submit.disabled=true
+  status.textContent=t('Zapisywanie…','Saving…')
+  try{
+   await api('password',{current:old.value,next:next.value,confirm:confirm.value})
+   form.reset()
+   status.textContent=t('Hasło zmienione.','Password changed.')
+  }catch(err){
+   status.textContent=err.message==='Incorrect password'?t('Obecne hasło jest nieprawidłowe.','Current password is incorrect.'):err.message
+  }finally{submit.disabled=false}
+ }
 }
