@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#06222c" />
+<title>Meltwater — Research #14 · Research Studio</title>
+<meta name="description" content="Ride the last wild river from glacier to sea. Ten levels, ten machine dams, one flood: an original top-down river shooter that runs in your browser." />
+<link rel="canonical" href="https://lab.bukowiecki.co/meltwater/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Meltwater — break ten dams, free the river" />
+<meta property="og:description" content="An original top-down river shooter in the browser. Ten levels from glacier to sea, living water, synthesised sound." />
+<meta property="og:url" content="https://lab.bukowiecki.co/meltwater/" />
+<meta property="og:image" content="https://lab.bukowiecki.co/meltwater/share.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2306222c%22/><path d=%22M50 10 L62 48 L88 70 L62 68 L50 86 L38 68 L12 70 L38 48 Z%22 fill=%22%2352e8ff%22/><path d=%22M50 10 L55 34 L45 34 Z%22 fill=%22%23ff7a2a%22/></svg>" />
+<link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+<div id="app"></div>
+
+<div id="hud" hidden>
+  <div class="h-score"><b id="score">0</b><span id="mult">×1</span><i id="chain"><u></u></i></div>
+  <div class="h-route"><span id="lvl"></span><div class="route"><i id="route"></i><em></em></div></div>
+  <div class="h-boss" id="bossbar" hidden><span id="bossname"></span><div><i id="bosshp"></i></div></div>
+  <button id="btn-pause" aria-label="Pause">❙❙</button>
+  <div class="h-left"><div id="hull" aria-label="Hull"></div><div class="charge"><i id="charge"></i><span>CHARGE</span></div></div>
+  <button class="h-surge" id="surge" aria-label="Release surge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle id="surge-arc" cx="50" cy="50" r="43" pathLength="100"/></svg><b>≈</b><span>SURGE</span></button>
+  <div id="warn">LOW CHARGE — FIND A SPRING</div>
+  <div id="tip"></div>
+  <div id="pops"></div>
+</div>
+<div id="banner"><small></small><b></b><span></span></div>
+
+<div class="screen" id="loading"><div class="mark"></div><p id="load-text">Letting the water in…</p></div>
+
+<div class="screen title" id="title" hidden>
+  <a class="brand" href="/">Research Studio <i>/</i> #14</a>
+  <h1>Melt<br>water</h1>
+  <p class="lede">They dammed the last wild river. Ride the flood from glacier to sea and break all ten walls.</p>
+  <div class="row"><button class="btn big" id="b-play">Ride</button><button class="btn" id="b-new" hidden>New run</button></div>
+  <div class="map" id="map"></div>
+  <div class="row small"><button class="btn ghost" id="b-help">How to play</button><button class="btn ghost" id="b-set">Settings</button><span id="high"></span></div>
+</div>
+
+<div class="screen" id="help" hidden><div class="card">
+  <h2>How to play</h2>
+  <dl>
+    <dt>Steer</dt><dd><span class="k">WASD</span> or <span class="k">arrows</span>, or move the mouse. On a phone, drag anywhere. Further up the screen means faster water.</dd>
+    <dt>Fire</dt><dd>Automatic. It holds near springs you need; <span class="k">Space</span> or click always fires.</dd>
+    <dt>Springs</dt><dd>Your charge is always draining. Cross a glowing flower to refill it, or shoot it to set off a blast.</dd>
+    <dt>Surge</dt><dd>Near misses and kills fill the ring. <span class="k">Shift</span>, <span class="k">E</span> or right-click sends a wave up the river that wipes out bullets.</dd>
+    <dt>Dams</dt><dd>Break every machine on the wall and the core opens. Break the core and the river does the rest.</dd>
+  </dl>
+  <button class="btn" data-back>Back</button></div></div>
+
+<div class="screen" id="settings" hidden><div class="card">
+  <h2>Settings</h2>
+  <label>Graphics <select id="s-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+  <label>Music <input type="range" id="s-music" min="0" max="1" step="0.05" /></label>
+  <label>Effects <input type="range" id="s-sfx" min="0" max="1" step="0.05" /></label>
+  <label>Mouse steering <input type="checkbox" id="s-mouse" /></label>
+  <label>Automatic fire <input type="checkbox" id="s-auto" /></label>
+  <label>Reduce shake and flashes <input type="checkbox" id="s-calm" /></label>
+  <button class="btn" data-back>Back</button></div></div>
+
+<div class="screen" id="pause" hidden><div class="card slim"><h2>Paused</h2><button class="btn big" id="b-resume">Resume</button><button class="btn" id="b-restart">Restart level</button><button class="btn" id="b-pset">Settings</button><button class="btn ghost" id="b-quit">Leave the river</button></div></div>
+
+<div class="screen" id="dead" hidden><div class="card slim"><small id="dead-lvl"></small><h2>Sunk</h2><p id="dead-tip"></p><button class="btn big" id="b-retry">Again <span class="k">Enter</span></button><button class="btn ghost" id="b-dquit">Leave the river</button></div></div>
+
+<div class="screen" id="clear" hidden><div class="wide">
+  <small id="c-lvl"></small><h2 id="c-title">Dam broken</h2><div id="stars"></div>
+  <table id="lines"></table><div id="c-score"></div>
+  <p class="pick">Choose one upgrade</p><div id="perks"></div></div></div>
+
+<div class="screen" id="end" hidden><div class="card slim"><small>The Mouth</small><h2>The river is free</h2><p>Ten walls down. The Kingfisher meets the sea.</p><div id="e-score"></div><button class="btn big" id="b-loop">Ride again, harder water</button><button class="btn ghost" id="b-equit">Back to the title</button></div></div>
+
+<div class="screen" id="fail" hidden><div class="card slim"><h2>This needs WebGL 2</h2><p id="fail-text">Meltwater draws everything live on your graphics chip. Try a current version of Chrome, Safari, Edge or Firefox with hardware acceleration switched on.</p><a class="btn" href="/">Back to the lab</a></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "./src/audio.js": "./src/audio.js?v=1",
+  "./src/core/bot.js": "./src/core/bot.js?v=1",
+  "./src/core/game.js": "./src/core/game.js?v=1",
+  "./src/core/levels.js": "./src/core/levels.js?v=1",
+  "./src/core/river.js": "./src/core/river.js?v=1",
+  "./src/main.js": "./src/main.js?v=1",
+  "./src/render/actors.js": "./src/render/actors.js?v=1",
+  "./src/render/biomes.js": "./src/render/biomes.js?v=1",
+  "./src/render/fx.js": "./src/render/fx.js?v=1",
+  "./src/render/post.js": "./src/render/post.js?v=1",
+  "./src/render/scenery.js": "./src/render/scenery.js?v=1",
+  "./src/render/textures.js": "./src/render/textures.js?v=1",
+  "./src/render/view.js": "./src/render/view.js?v=1",
+  "./src/render/world.js": "./src/render/world.js?v=1"
+} }
+</script>
+<script type="module">
+  import("./src/main.js").catch((e) => { console.error(e); document.getElementById("loading").hidden = true; document.getElementById("fail").hidden = false; document.getElementById("fail-text").textContent = "The game did not load. Check your connection, then refresh the page."; });
+</script>
+</body>
+</html>
