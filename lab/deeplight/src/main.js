@@ -24,6 +24,46 @@ function fatal(msg) {
   $("error-msg").textContent = msg;
 }
 
+/** Browsers often run workers on slower cores, so the page's own (fast) thread
+ *  helps too, in short slices that keep the progress bar moving. If workers are
+ *  missing, die or stall, this thread simply ends up doing their share. */
+async function buildCave(view, world, def, levelId) {
+  const { chunkOrigins, meshChunk } = await import("./core/mesher.js");
+  const bar = $("ld-bar"), sub = $("ld-sub"), opt = view.meshOptions(), s = def.start.pos, SIZE = 48;
+  const near = (o) => Math.hypot(o[0] + 8 - s[0], o[1] + 8 - s[1], o[2] + 8 - s[2]);
+  const origins = chunkOrigins(world).sort((a, b) => near(a) - near(b)), total = origins.length;
+  const queue = []; for (let i = 0; i < total; i += SIZE) queue.push({ id: queue.length, list: origins.slice(i, i + SIZE) });
+  const out = new Map();                        // batches a worker is busy with
+  let did = 0, heard = performance.now();
+  const finish = (b, chunks) => { view.addChunks(chunks); did += b.list.length; bar.style.width = (did / total * 100).toFixed(0) + "%"; sub.textContent = `Building caves… ${Math.round(did / total * 100)}%`; };
+  const workers = [];
+  const feed = (w) => { const b = queue.shift(); if (b) { out.set(b.id, b); w.postMessage(b); } };
+  try {
+    for (let i = Math.max(1, Math.min(5, (navigator.hardwareConcurrency || 2) - 2)); i > 0; i--) {
+      const w = new Worker(new URL("./worker/mesh-worker.js?v=6", import.meta.url), { type: "module" }); workers.push(w);
+      w.onmessage = (ev) => {
+        const b = out.get(ev.data.id); heard = performance.now();
+        if (!b) return;                         // this thread already took it back
+        out.delete(b.id);
+        if (ev.data.error) { console.warn("[deeplight] mesh worker:", ev.data.error); queue.push(b); return; }
+        finish(b, ev.data.chunks); feed(w);
+      };
+      w.postMessage({ levelId, ...opt });
+      feed(w); feed(w);                         // two in flight, so a worker never waits for a reply
+    }
+  } catch (_) { /* no module workers: carry on alone */ }
+  const chan = new MessageChannel(), tick = () => new Promise((r) => { chan.port1.onmessage = r; chan.port2.postMessage(0); });
+  while (did < total) {
+    let b = queue.shift();
+    if (!b && out.size && performance.now() - heard > 4000) { b = out.values().next().value; out.delete(b.id); }
+    if (!b) { await new Promise((r) => setTimeout(r, 15)); continue; }
+    const chunks = []; let t = performance.now();
+    for (const o of b.list) { const c = meshChunk(world, ...o, opt); if (c) chunks.push(c); if (performance.now() - t > 24) { await tick(); t = performance.now(); } }
+    finish(b, chunks);
+  }
+  for (const w of workers) w.terminate();
+}
+
 async function boot() {
   const levelId = LEVELS[params.get("level")] ? params.get("level") : "expedition";
   const settings = new Settings();
@@ -51,42 +91,11 @@ async function boot() {
   try { view = new View($("app"), level, world, settings); }
   catch (err) { console.error(err); return fatal(err.code === "nowebgl" ? "Your browser or device doesn't support WebGL 2, which Deeplight needs. Try a current Chrome, Edge, Firefox or Safari." : "Couldn't start the renderer: " + err.message); }
 
-  // ---- build the cave surface in a worker (fallback: main thread)
+  // ---- build the cave surface: workers and this thread pull batches from one queue
   const tMesh = performance.now();
   window.__loadTimes = { boot: Math.round(tMesh - (window.__t0 || 0)) };
-  await new Promise((resolve, reject) => {
-    const bar = $("ld-bar"), sub = $("ld-sub"), meshOpt = view.meshOptions();
-    let did = 0;
-    const onChunks = (m) => { view.addChunks(m.chunks); did += m.did; bar.style.width = (did / m.total * 100).toFixed(0) + "%"; sub.textContent = `Building caves… ${did}/${m.total}`; };
-    const parts = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
-    let workers = [], left = parts, settled = false, timeout;
-    const stop = () => { settled = true; clearTimeout(timeout); for (const w of workers) w.terminate(); };
-    const mainThread = async () => {
-      stop(); view.clearChunks(); did = 0;
-      const { chunkOrigins, meshChunk } = await import("./core/mesher.js");
-      const origins = chunkOrigins(world);
-      for (let i = 0; i < origins.length; i++) {
-        const m = meshChunk(world, ...origins[i], { voxel: 1, detail: false });
-        if (m) view.addChunks([m]);
-        if (i % 8 === 0) { onChunks({ chunks: [], did: 8, total: origins.length }); await new Promise((r) => setTimeout(r)); }
-      }
-      resolve();
-    };
-    try { workers = Array.from({ length: parts }, () => new Worker(new URL("./worker/mesh-worker.js?v=5", import.meta.url), { type: "module" })); }
-    catch (_) { return mainThread(); }
-    timeout = setTimeout(() => { if (!settled) mainThread(); }, 60000);
-    workers.forEach((worker, part) => {
-      worker.onmessage = (ev) => {
-        const m = ev.data;
-        if (settled) return;
-        if (m.type === "chunks") onChunks(m);
-        else if (m.type === "done") { if (--left === 0) { stop(); resolve(); } }
-        else if (m.type === "error") { stop(); reject(new Error(m.message)); }
-      };
-      worker.onerror = () => { if (!settled) mainThread(); };
-      worker.postMessage({ levelId, part, parts, ...meshOpt });
-    });
-  }).catch((err) => { fatal("Failed to build the level: " + err.message); throw err; });
+  try { await buildCave(view, world, def, levelId); }
+  catch (err) { fatal("Failed to build the level: " + err.message); throw err; }
 
   window.__loadTimes.mesh = Math.round(performance.now() - tMesh);
   const tDecor = performance.now();

@@ -74,11 +74,15 @@ export function rockDetail(x, y, z) {
   return 0.38 * ledge * where + 0.5 * facets(x * 0.3, y * 0.38, z * 0.3, 11) * (0.45 + where * 0.55) + 0.2 * facets(x * 0.85, y * 0.95, z * 0.85, 53);
 }
 
+let _buf = null;
+const scratch = (n) => (_buf && _buf.length === n ? _buf : (_buf = new Float32Array(n)));
+const EA = [0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3], EB = [1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7];   // cell edges: corner a -> corner b
+
 /** @param {{voxel?: number, detail?: boolean}} [opt] */
 export function meshChunk(world, ox, oy, oz, opt = {}) {
   const v = opt.voxel || MESH.voxel, detail = !!opt.detail;
   const N = Math.round(MESH.chunk * MESH.voxel / v), S = N + 2;          // samples -1..N
-  const val = new Float32Array(S * S * S);
+  const val = scratch(S * S * S);                                       // every entry is written below
   let neg = false, pos = false;
   const field = (i, j, k) => {
     const x = ox + (i - 1) * v, y = oy + (j - 1) * v, z = oz + (k - 1) * v;
@@ -90,16 +94,33 @@ export function meshChunk(world, ox, oy, oz, opt = {}) {
     return d;
   };
   if (v < 1) {
-    // narrow band: skip whole blocks that are far from any surface
-    const B = 4, reach = B * v * 0.866 * 1.4 + 1.1;
-    for (let k0 = 0; k0 < S; k0 += B) for (let j0 = 0; j0 < S; j0 += B) for (let i0 = 0; i0 < S; i0 += B) {
-      const c = world.sdStatic(ox + (i0 + 0.5) * v, oy + (j0 + 0.5) * v, oz + (k0 + 0.5) * v);
-      const far = Math.abs(c) > reach;
-      if (far) { if (c < 0) neg = true; else pos = true; }
-      for (let k = k0; k < Math.min(S, k0 + B); k++) for (let j = j0; j < Math.min(S, j0 + B); j++) for (let i = i0; i < Math.min(S, i0 + B); i++) {
-        const d = far ? c : field(i, j, k);
-        val[i + S * (j + S * k)] = d;
-        if (d < 0) neg = true; else pos = true;
+    // narrow band, two levels: rule out 8-voxel blocks, then 4-voxel blocks, that are far from any surface
+    const fill = (i0, j0, k0, B, c) => {
+      if (c < 0) neg = true; else pos = true;
+      for (let k = k0; k < Math.min(S, k0 + B); k++) for (let j = j0; j < Math.min(S, j0 + B); j++) { const o = S * (j + S * k); val.fill(c, o + i0, o + Math.min(S, i0 + B)); }
+    };
+    const probe = (i0, j0, k0, B) => {
+      const h = (B - 1) / 2 - 1, c = world.sdStatic(ox + (i0 + h) * v, oy + (j0 + h) * v, oz + (k0 + h) * v);
+      if (Math.abs(c) >= B * v * 0.866 * 1.4 + 1.1) { fill(i0, j0, k0, B, c); return true; }
+      return false;
+    };
+    // most chunks near the cave hold no surface at all: find that out from the coarse probes alone
+    const coarse = [];
+    for (let k0 = 0; k0 < S; k0 += 8) for (let j0 = 0; j0 < S; j0 += 8) for (let i0 = 0; i0 < S; i0 += 8) {
+      const h = 2.5, c = world.sdStatic(ox + (i0 + h) * v, oy + (j0 + h) * v, oz + (k0 + h) * v), far = Math.abs(c) >= 8 * v * 0.866 * 1.4 + 1.1;
+      coarse.push(far ? c : 0); if (!far) neg = pos = true; else if (c < 0) neg = true; else pos = true;
+    }
+    if (!neg || !pos) return null;
+    neg = pos = false; let ci = 0;
+    for (let k0 = 0; k0 < S; k0 += 8) for (let j0 = 0; j0 < S; j0 += 8) for (let i0 = 0; i0 < S; i0 += 8) {
+      const c = coarse[ci++]; if (c) { fill(i0, j0, k0, 8, c); continue; }
+      for (let k1 = k0; k1 < Math.min(S, k0 + 8); k1 += 4) for (let j1 = j0; j1 < Math.min(S, j0 + 8); j1 += 4) for (let i1 = i0; i1 < Math.min(S, i0 + 8); i1 += 4) {
+        if (probe(i1, j1, k1, 4)) continue;
+        for (let k = k1; k < Math.min(S, k1 + 4); k++) for (let j = j1; j < Math.min(S, j1 + 4); j++) for (let i = i1; i < Math.min(S, i1 + 4); i++) {
+          const d = field(i, j, k);
+          val[i + S * (j + S * k)] = d;
+          if (d < 0) neg = true; else pos = true;
+        }
       }
     }
   } else for (let k = 0; k < S; k++) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
@@ -114,26 +135,21 @@ export function meshChunk(world, ox, oy, oz, opt = {}) {
   const P = [], Nn = [], Col = [], Aux = [], Idx = [];
   let metal = false;
   const g = [0, 0, 0];
-  const corner = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
-  const edges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
-  const cv = new Float32Array(8);
+  const cv = new Float32Array(8), S2 = S * S;
   const sample = (i, j, k) => val[(i + 1) + S * ((j + 1) + S * (k + 1))];
 
-  for (let k = -1; k < N; k++) for (let j = -1; j < N; j++) for (let i = -1; i < N; i++) {
-    let mask = 0;
-    for (let c = 0; c < 8; c++) {
-      cv[c] = sample(i + corner[c][0], j + corner[c][1], k + corner[c][2]);
-      if (cv[c] < 0) mask |= 1 << c;
-    }
-    if (mask === 0 || mask === 255) continue;
+  for (let k = -1; k < N; k++) for (let j = -1; j < N; j++) for (let i = -1, q = S * ((j + 1) + S * (k + 1)); i < N; i++, q++) {
+    const a = val[q] < 0;
+    if (a === val[q + 1] < 0 && a === val[q + S] < 0 && a === val[q + S + 1] < 0 && a === val[q + S2] < 0 && a === val[q + S2 + 1] < 0 && a === val[q + S2 + S] < 0 && a === val[q + S2 + S + 1] < 0) continue;
+    cv[0] = val[q]; cv[1] = val[q + 1]; cv[2] = val[q + S]; cv[3] = val[q + S + 1]; cv[4] = val[q + S2]; cv[5] = val[q + S2 + 1]; cv[6] = val[q + S2 + S]; cv[7] = val[q + S2 + S + 1];
     let sx = 0, sy = 0, sz = 0, cnt = 0;
-    for (const [a, b] of edges) {
-      const va = cv[a], vb = cv[b];
+    for (let e = 0; e < 12; e++) {
+      const ca = EA[e], cb = EB[e], va = cv[ca], vb = cv[cb];
       if ((va < 0) === (vb < 0)) continue;
       const t = va / (va - vb);
-      sx += corner[a][0] + (corner[b][0] - corner[a][0]) * t;
-      sy += corner[a][1] + (corner[b][1] - corner[a][1]) * t;
-      sz += corner[a][2] + (corner[b][2] - corner[a][2]) * t;
+      sx += (ca & 1) + ((cb & 1) - (ca & 1)) * t;
+      sy += (ca >> 1 & 1) + ((cb >> 1 & 1) - (ca >> 1 & 1)) * t;
+      sz += (ca >> 2) + ((cb >> 2) - (ca >> 2)) * t;
       cnt++;
     }
     const x = ox + (i + sx / cnt) * v, y = oy + (j + sy / cnt) * v, z = oz + (k + sz / cnt) * v;
@@ -157,7 +173,8 @@ export function meshChunk(world, ox, oy, oz, opt = {}) {
     if (flip) Idx.push(a, c, b, a, d, c); else Idx.push(a, b, c, a, c, d);
   };
   for (let k = 0; k < N; k++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const s0 = sample(i, j, k) < 0;
+    const q = (i + 1) + S * ((j + 1) + S * (k + 1)), s0 = val[q] < 0;
+    if (s0 === val[q + 1] < 0 && s0 === val[q + S] < 0 && s0 === val[q + S2] < 0) continue;
     // x edge: u=y, v=z
     if (s0 !== (sample(i + 1, j, k) < 0)) quad(cell(i, j - 1, k - 1), cell(i, j, k - 1), cell(i, j, k), cell(i, j - 1, k), s0);
     // y edge: u=z, v=x
