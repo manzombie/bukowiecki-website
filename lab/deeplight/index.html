@@ -7,7 +7,7 @@
 <title>Deeplight — Research #02 · Research Studio</title>
 <meta name="description" content="Pilot a compact research submarine through flooded caves. Your headlights are your eyes and your weapon." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2218%22 fill=%22%2304121c%22/><ellipse cx=%2248%22 cy=%2254%22 rx=%2230%22 ry=%2213%22 fill=%22%23d88a2c%22/><path d=%22M78 50 L98 38 L98 70 Z%22 fill=%22%23ffe0b0%22 opacity=%22.8%22/></svg>" />
-<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
 <div id="app"></div>
@@ -163,13 +163,22 @@
     document.getElementById("error-msg").textContent = "Deeplight didn't finish loading. Check your connection (the 3D engine loads from a CDN) and reload, or try a current Chrome, Edge, Firefox or Safari.";
   }, 45000);
 </script>
+<!-- the ./src entries only add a version, so browsers never mix old cached files with new ones: bump on release (also in main.js / mesh-worker.js) -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "./src/render/view.js": "./src/render/view.js?v=5",
+  "./src/render/models.js": "./src/render/models.js?v=5",
+  "./src/render/fx.js": "./src/render/fx.js?v=5",
+  "./src/render/water.js": "./src/render/water.js?v=5",
+  "./src/render/textures.js": "./src/render/textures.js?v=5",
+  "./src/render/surface.js": "./src/render/surface.js?v=5",
+  "./src/render/post.js": "./src/render/post.js?v=5",
+  "./src/core/mesher.js": "./src/core/mesher.js?v=5"
 } }
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=5"></script>
 <noscript><p style="padding:2em;color:#fff">Deeplight needs JavaScript.</p></noscript>
 </body>
 </html>

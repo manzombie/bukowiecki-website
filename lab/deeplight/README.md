@@ -47,7 +47,13 @@ src/core/      pure JS — runs in the browser, a Web Worker and Node tests
   tuning.js      every gameplay number
   autopilot.js, bot.js   test pilot (player inputs only)
 src/levels/    expedition.js (the dive), sandbox.js (test tank)
-src/render/    three.js view, procedural models, pooled effects
+src/render/    three.js view (no gameplay state)
+  view.js        lights, zone moods, set dressing, quality presets
+  water.js       underwater light absorption for every material; the look of each zone
+  textures.js    rock / silt / metal textures baked on the GPU at load
+  surface.js     triplanar cave material (silt, growth, polyps, sonar), prop detailing
+  post.js        volumetric beams through the shadow map, bloom, film grade
+  models.js, fx.js   procedural models and sea life; pooled effects
 src/ui/        input (rebindable keys, pointer lock, multi-touch), HUD, settings
 src/audio/     music/SFX volumes, synthesised engine/sonar/scrape/threat cues
 src/worker/    builds the cave mesh off the main thread
@@ -59,7 +65,9 @@ edge, followed a spline and clamped a 2D offset. Junction shells overlapped,
 walls crossed the hull, and steering did not move the sub. Now the level graph
 becomes a smooth union of tubes and chambers, minus solids. Collision samples
 that field, and the render mesh is extracted from it in chunks whose seams are
-exact. Junctions are one open space, and what you see is what you collide with.
+exact. Junctions are one open space. The visible rock is additionally carved back
+into ledges and facets (0–0.9 m, always away from the water), so the hull never
+hits rock the player can't see.
 
 ## Tests
 

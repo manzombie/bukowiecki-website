@@ -162,3 +162,12 @@ table.keys td:first-child { white-space: nowrap; }
   #prompt .p-title { font-size: 10px; margin-bottom: 1px; }
   .hud-bl { display: none; }
 }
+
+/* ---------------- title over the live scene ---------------- */
+#title { background: linear-gradient(0deg, rgba(2, 10, 16, .55), rgba(2, 10, 16, 0) 40%), linear-gradient(90deg, rgba(2, 10, 16, .78), rgba(2, 10, 16, .35) 42%, rgba(2, 10, 16, 0) 66%); backdrop-filter: none; }
+#title .lede { color: rgba(232, 241, 242, .86); text-shadow: 0 1px 12px rgba(0, 12, 20, .8); }
+@media (min-aspect-ratio: 6/5) {
+  #title { align-items: flex-start; text-align: left; padding-left: max(6vw, env(safe-area-inset-left)); }
+  #title .lede { max-width: 38ch; }
+}
+#title h1 { font-size: clamp(40px, min(9vw, 17vh), 92px); }

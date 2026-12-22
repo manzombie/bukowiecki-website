@@ -1,5 +1,5 @@
 /* fx.js — pooled visual effects: marine snow, light-pulse beams, sparks,
- * explosion shells, dust columns, bubbles, god rays, glow sprites.
+ * explosion shells, dust columns, bubbles.
  * Every pool is allocated once; nothing is created per shot. */
 
 import * as THREE from "three";
@@ -27,19 +27,24 @@ export class Fx {
     this.sparkCap = q.sparks;
   }
 
-  glowSprite(color, size) {
-    const m = new THREE.SpriteMaterial({ map: this.tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    const s = new THREE.Sprite(m); s.scale.setScalar(size); return s;
-  }
-
   // ------------------------------------------------------------- snow ----
+  /** marine snow: wrapped round the camera and lit by the real headlight cone, all in the shader */
   _snow(count) {
     if (this.snow) { this.scene.remove(this.snow); this.snow.geometry.dispose(); }
-    this.B = 70;
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < pos.length; i++) pos[i] = (Math.random() - 0.5) * this.B;
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    this.snowMat ||= new THREE.PointsMaterial({ color: 0xa9d6dc, size: 0.14, map: this.tex, transparent: true, opacity: 0.7, depthWrite: false, fog: true });
+    const B = 46, pos = new Float32Array(count * 3), seed = new Float32Array(count);
+    for (let i = 0; i < pos.length; i++) pos[i] = Math.random() * B;
+    for (let i = 0; i < count; i++) seed[i] = Math.random();
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("seed", new THREE.BufferAttribute(seed, 1));
+    this.snowU ||= { uT: { value: 0 }, uPx: { value: 600 }, uAmb: { value: new THREE.Color() }, hP: { value: new THREE.Vector3() }, hD: { value: new THREE.Vector3(0, 0, -1) }, uDen: { value: 0.02 } };
+    this.snowMat ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.snowU,
+      vertexShader: `attribute float seed; uniform float uT, uPx, uDen; uniform vec3 hP, hD, uAmb; varying vec3 vC; varying float vS;
+        void main(){ float B = ${B.toFixed(1)}; vec3 p = position + vec3(sin(uT*0.21 + seed*50.0)*0.6, -uT*(0.10 + seed*0.16), cos(uT*0.17 + seed*70.0)*0.6);
+          p = mod(p - cameraPosition + B*0.5, B) - B*0.5 + cameraPosition; vec4 mv = viewMatrix*vec4(p, 1.0); float d = -mv.z;
+          vec3 l = p - hP; float ld = length(l), c = dot(l/ld, hD); float beam = (smoothstep(0.80, 0.99, c)*1.0 + smoothstep(0.955, 1.0, c)*2.2)/(1.0 + ld*ld*0.012)*step(0.3, ld);
+          float edge = 1.0 - smoothstep(B*0.36, B*0.5, length(p - cameraPosition)); float big = seed*seed*seed;
+          vC = (uAmb*0.55 + vec3(1.0, 0.86, 0.66)*beam*1.5)*(0.35 + seed*0.9)*edge*exp(-uDen*d)*smoothstep(0.5, 2.2, d);
+          float sz = (0.028 + big*0.075)*uPx/max(d, 0.1); vS = clamp(sz, 1.4, 26.0); vC *= min(1.0, (sz*sz)/(vS*vS)*1.0 + 0.05); gl_PointSize = vS; gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: "varying vec3 vC; varying float vS; void main(){ float r = length(gl_PointCoord - 0.5)*2.0; float a = 1.0 - smoothstep(vS > 7.0 ? 0.45 : 0.1, 1.0, r); gl_FragColor = vec4(vC*a, 1.0); }" });
     this.snow = new THREE.Points(g, this.snowMat); this.snow.frustumCulled = false;
     this.scene.add(this.snow);
   }
@@ -49,8 +54,8 @@ export class Fx {
     const geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true); geo.translate(0, 0.5, 0); geo.rotateX(Math.PI / 2);   // unit length along +z
     this.beamPool = [];
     for (let i = 0; i < 8; i++) {
-      const core = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      const halo = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const core = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 7.4, 5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const halo = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.4), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
       const g = new THREE.Group(); g.add(core, halo); g.visible = false; this.scene.add(g);
       this.beamPool.push({ g, core, halo, life: 0 });
     }
@@ -72,7 +77,7 @@ export class Fx {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.sp.pos, 3));
     g.setAttribute("color", new THREE.BufferAttribute(this.sp.col, 3));
-    this.sparkPts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.2, map: this.tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.sparkPts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.24, map: this.tex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.sparkPts.frustumCulled = false; this.scene.add(this.sparkPts);
     this.sparkCap = 350;
   }
@@ -85,7 +90,7 @@ export class Fx {
       const u = Math.random() * 2 - 1, th = Math.random() * 6.283, r = Math.sqrt(1 - u * u), v = speed * (0.3 + Math.random() * 0.7);
       s.vel[i * 3] = r * Math.cos(th) * v; s.vel[i * 3 + 1] = u * v; s.vel[i * 3 + 2] = r * Math.sin(th) * v;
       s.life[i] = life * (0.5 + Math.random() * 0.5);
-      s.col[i * 3] = c.r; s.col[i * 3 + 1] = c.g; s.col[i * 3 + 2] = c.b;
+      s.col[i * 3] = c.r * 3; s.col[i * 3 + 1] = c.g * 3; s.col[i * 3 + 2] = c.b * 3;
     }
   }
   bubbles(p, n = 2) {
@@ -94,53 +99,33 @@ export class Fx {
       const i = s.i++ % s.N;
       s.pos[i * 3] = p[0] + (Math.random() - 0.5) * 0.4; s.pos[i * 3 + 1] = p[1] + (Math.random() - 0.5) * 0.4; s.pos[i * 3 + 2] = p[2] + (Math.random() - 0.5) * 0.4;
       s.vel[i * 3] = (Math.random() - 0.5) * 0.5; s.vel[i * 3 + 1] = 1.2 + Math.random(); s.vel[i * 3 + 2] = (Math.random() - 0.5) * 0.5;
-      s.life[i] = 1.1; s.col[i * 3] = 0.16; s.col[i * 3 + 1] = 0.22; s.col[i * 3 + 2] = 0.26;
+      s.life[i] = 1.6; s.col[i * 3] = 0.14; s.col[i * 3 + 1] = 0.24; s.col[i * 3 + 2] = 0.30;
     }
   }
 
   // ----------------------------------------------------------- shells ----
   _shells() {
-    const geo = new THREE.SphereGeometry(1, 20, 14);
+    const geo = new THREE.SphereGeometry(1, 40, 28);
     this.shells = [];
     for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff7a30, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color(0xff7a30) }, uA: { value: 0 }, uK: { value: 0 } },
+        vertexShader: "varying vec3 vN, vP, vO; void main(){ vO = position; vN = normalMatrix*normal; vec4 m = modelViewMatrix*vec4(position,1.0); vP = m.xyz; gl_Position = projectionMatrix*m; }",
+        fragmentShader: "varying vec3 vN, vP, vO; uniform vec3 uC; uniform float uA, uK; float n(vec3 p){ return sin(p.x*7.0+sin(p.y*9.0))*sin(p.y*8.0+sin(p.z*7.0))*sin(p.z*9.0+sin(p.x*8.0)); } void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vP))); float fire = smoothstep(uK*1.1-0.35, uK*1.1+0.25, 0.5+0.5*n(vO*1.3+uK*2.0)); gl_FragColor = vec4(uC*(pow(f,2.5)*2.6 + fire*(1.0-uK)*1.3)*uA, 1.0); }" }));
       m.visible = false; this.scene.add(m); this.shells.push({ m, t: 1, r: 1, dur: 0.5 });
     }
     this.shellI = 0;
   }
   shell(p, radius, color = 0xff7a30, dur = 0.5) {
     const s = this.shells[this.shellI++ % this.shells.length];
-    s.m.position.set(...p); s.m.material.color.setHex(color); s.t = 0; s.r = radius; s.dur = dur; s.m.visible = true;
+    s.m.position.set(...p); s.m.material.uniforms.uC.value.setHex(color); s.t = 0; s.r = radius; s.dur = dur; s.m.visible = true;
   }
 
   // --------------------------------------------- dust (rockfall tells) ----
   dustColumn(p, dur) { this.dust.push({ p: [...p], t: 0, dur }); }
 
-  // -------------------------------------------------------- god rays ----
-  addGodRays(top) {
-    const geo = new THREE.ConeGeometry(9, 90, 24, 1, true); geo.translate(0, -45, 0);
-    const col = [], pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const k = 1 + pos.getY(i) / 90; col.push(k * 0.35, k * 0.45, k * 0.5); }
-    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true }));
-    m.position.copy(top); this.scene.add(m); this.godRays = m;
-  }
-
   // ----------------------------------------------------------- update ----
   update(dt, t, cam, rs, opts) {
-    // snow wraps around the camera and drifts
-    if (this.snow) {
-      const p = this.snow.geometry.attributes.position.array, B = this.B, h = B / 2;
-      const c = cam.position;
-      for (let i = 0; i < p.length; i += 3) {
-        p[i + 1] -= dt * 0.12;
-        for (let a = 0; a < 3; a++) {
-          const d = p[i + a] - c.getComponent(a);
-          if (d > h) p[i + a] -= B; else if (d < -h) p[i + a] += B;
-        }
-      }
-      this.snow.geometry.attributes.position.needsUpdate = true;
-    }
+    this.snowU.uT.value = t;
     for (const b of this.beamPool) if (b.life > 0) {
       b.life -= dt; const k = Math.max(0, b.life / 0.14);
       b.core.material.opacity = k; b.halo.material.opacity = k * 0.35;
@@ -166,7 +151,7 @@ export class Fx {
     for (const sh of this.shells) if (sh.m.visible) {
       sh.t += dt / sh.dur;
       sh.m.scale.setScalar(sh.r * (0.2 + 0.8 * Math.sqrt(Math.min(1, sh.t))));
-      sh.m.material.opacity = Math.max(0, 1 - sh.t) * 0.6;
+      sh.m.material.uniforms.uA.value = Math.max(0, 1 - sh.t); sh.m.material.uniforms.uK.value = sh.t;
       if (sh.t >= 1) sh.m.visible = false;
     }
     for (let i = this.dust.length - 1; i >= 0; i--) {
@@ -178,6 +163,5 @@ export class Fx {
     // propeller wash only when the tail is well away from the lens (cockpit view / wide shots)
     this.bubbleT -= dt;
     if (opts.thrust && this.bubbleT <= 0 && rs.tail && cam.position.distanceTo({ x: rs.tail[0], y: rs.tail[1], z: rs.tail[2], isVector3: true }) > 9) { this.bubbles(rs.tail, 1); this.bubbleT = 0.08; }
-    if (this.godRays) this.godRays.material.opacity = 0.16 + Math.sin(t * 0.7) * 0.04;
   }
 }

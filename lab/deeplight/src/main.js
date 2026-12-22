@@ -55,31 +55,37 @@ async function boot() {
   const tMesh = performance.now();
   window.__loadTimes = { boot: Math.round(tMesh - (window.__t0 || 0)) };
   await new Promise((resolve, reject) => {
-    const bar = $("ld-bar"), sub = $("ld-sub");
-    const onChunks = (m) => { view.addChunks(m.chunks); bar.style.width = (m.done / m.total * 100).toFixed(0) + "%"; sub.textContent = `Building caves… ${m.done}/${m.total}`; };
-    let worker;
-    try { worker = new Worker(new URL("./worker/mesh-worker.js", import.meta.url), { type: "module" }); }
-    catch (_) { worker = null; }
+    const bar = $("ld-bar"), sub = $("ld-sub"), meshOpt = view.meshOptions();
+    let did = 0;
+    const onChunks = (m) => { view.addChunks(m.chunks); did += m.did; bar.style.width = (did / m.total * 100).toFixed(0) + "%"; sub.textContent = `Building caves… ${did}/${m.total}`; };
+    const parts = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    let workers = [], left = parts, settled = false, timeout;
+    const stop = () => { settled = true; clearTimeout(timeout); for (const w of workers) w.terminate(); };
     const mainThread = async () => {
+      stop(); view.clearChunks(); did = 0;
       const { chunkOrigins, meshChunk } = await import("./core/mesher.js");
       const origins = chunkOrigins(world);
       for (let i = 0; i < origins.length; i++) {
-        const m = meshChunk(world, ...origins[i]);
+        const m = meshChunk(world, ...origins[i], { voxel: 1, detail: false });
         if (m) view.addChunks([m]);
-        if (i % 8 === 0) { onChunks({ chunks: [], done: i, total: origins.length }); await new Promise((r) => setTimeout(r)); }
+        if (i % 8 === 0) { onChunks({ chunks: [], did: 8, total: origins.length }); await new Promise((r) => setTimeout(r)); }
       }
       resolve();
     };
-    if (!worker) return mainThread();
-    const timeout = setTimeout(() => { worker.terminate(); mainThread(); }, 20000);
-    worker.onmessage = (ev) => {
-      const m = ev.data;
-      if (m.type === "chunks") onChunks(m);
-      else if (m.type === "done") { clearTimeout(timeout); worker.terminate(); resolve(); }
-      else if (m.type === "error") { clearTimeout(timeout); worker.terminate(); reject(new Error(m.message)); }
-    };
-    worker.onerror = () => { clearTimeout(timeout); worker.terminate(); view.chunks.length ? resolve() : mainThread(); };
-    worker.postMessage({ levelId });
+    try { workers = Array.from({ length: parts }, () => new Worker(new URL("./worker/mesh-worker.js?v=5", import.meta.url), { type: "module" })); }
+    catch (_) { return mainThread(); }
+    timeout = setTimeout(() => { if (!settled) mainThread(); }, 60000);
+    workers.forEach((worker, part) => {
+      worker.onmessage = (ev) => {
+        const m = ev.data;
+        if (settled) return;
+        if (m.type === "chunks") onChunks(m);
+        else if (m.type === "done") { if (--left === 0) { stop(); resolve(); } }
+        else if (m.type === "error") { stop(); reject(new Error(m.message)); }
+      };
+      worker.onerror = () => { if (!settled) mainThread(); };
+      worker.postMessage({ levelId, part, parts, ...meshOpt });
+    });
   }).catch((err) => { fatal("Failed to build the level: " + err.message); throw err; });
 
   window.__loadTimes.mesh = Math.round(performance.now() - tMesh);
@@ -365,7 +371,7 @@ class Game {
     else if (this.mode === "play") this.rig.update(rs, this.world, dt, opts);
     this.rig.shake = Math.max(0, (this.rig.shake || 0) - dt * 2.5);
     this._events();
-    this.view.render(rs, sim, this.rig, this.mode === "play" ? dt : 0.0001, opts);
+    this.view.render(rs, sim, this.rig, this.mode === "play" || this.mode === "title" ? dt : 0.0001, opts);
     if (this.mode !== "title") this.hud.update(sim, rs, this.rig, inp, dt, opts);
     this.audio.update({ active: this.mode === "play", thrust: opts.thrust, speed: Math.hypot(...rs.vel), boost: sim.sub.boosting, scrape: sim.sub.contactTime > 0 ? sim.sub.scrape : 0 });
     this.debug.update(sim, rs, this.rig, { frameMs: this.stats.frameMs, steps: this.stats.stepsFrame || 0, dropped: this.stats.dropped });
@@ -373,10 +379,12 @@ class Game {
 
   _titleCamera(dt, rs) {
     this.titleT += dt;
-    const a = this.titleT * 0.12, r = 9;
+    // slow drift round the bow; the look point is offset so the sub sits beside the title, not under it
+    const a = -2.35 + Math.sin(this.titleT * 0.09) * 0.42, r = 8.6 + Math.sin(this.titleT * 0.13) * 0.8, wide = innerWidth > innerHeight * 1.2;
     this.rig.mode = "chase";
-    this.rig.pos = [rs.pos[0] + Math.sin(a) * r, rs.pos[1] + 2.5, rs.pos[2] + Math.cos(a) * r];
-    this.rig.look = [rs.pos[0], rs.pos[1], rs.pos[2]];
+    this.rig.pos = [rs.pos[0] + Math.sin(a) * r, rs.pos[1] + 0.9 + Math.sin(this.titleT * 0.11) * 0.5, rs.pos[2] + Math.cos(a) * r];
+    const sx = Math.cos(a) * (wide ? -3.6 : 0), sz = -Math.sin(a) * (wide ? -3.6 : 0);
+    this.rig.look = [rs.pos[0] + sx, rs.pos[1] + (wide ? 0.5 : 2.4), rs.pos[2] + sz];
     this.rig.roll = 0; this.rig.ready = false;
   }
 
