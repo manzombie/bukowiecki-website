@@ -251,16 +251,154 @@ for(let o of surfaces){
  }
 }
 
+// The freestanding fit-out is separate from the baked shell so it can be revised independently.
+const fit=group(S,0,0,0),bath=group(fit,0,0,0),porcelain=0xf5f2e9,sage=0x51665d,clay=0xc9bb9e,metal=0xa58651
+const oldConsole=furniture[1].children[0]
+oldConsole.traverse(o=>{let i=surfaces.indexOf(o);if(i>=0)surfaces.splice(i,1)})
+oldConsole.removeFromParent()
+// Clear the old hall sconces where the new cabinets and shower lining stand.
+for(let o of [...lamps[2].parent.children]){
+ if(!o.isMesh||Math.abs(o.position.x)<2||o.position.y<1.38||o.position.y>1.92)continue
+ let i=surfaces.indexOf(o);if(i>=0)surfaces.splice(i,1)
+ o.removeFromParent()
+}
+lamps[2].position.set(-1.41,2.1,.94);lamps[2].intensity=2.1
+lamps[3].position.set(1.23,1.96,.28);lamps[3].intensity=2.2
+function tap(p,x,y,z,h,reach){
+ rod(p,metal,[x,y,z],[x,y+h,z],.017)
+ rod(p,metal,[x,y+h,z],[x,y+h,z+reach],.016)
+ rod(p,metal,[x,y+h,z+reach],[x,y+h-.054,z+reach],.017)
+ cyl(p,metal,x,y+.015,z,.032,.03)
+}
+function bowl(p,x,y,z,w,d){
+ B(p,porcelain,x,y-.048,z,w,.085,d)
+ for(let s of [-1,1]){
+ B(p,porcelain,x+s*(w/2-.014),y+.025,z,.028,.065,d)
+ B(p,porcelain,x,y+.025,z+s*(d/2-.014),w,.065,.028)
+ }
+ B(p,0xc0c6c3,x,y-.002,z,w-.054,.012,d-.054)
+ cyl(p,slate,x,y+.009,z,.023,.009)
+}
+// 1.8 m single run. Local positive Z faces into the room.
+let galley=group(fit,2.09,0,.32,-pi/2)
+for(let s of [-1,1])B(galley,sage,s*.886,.465,-.101,.027,.88,.247)
+B(galley,clay,0,.89,-.113,1.8,.055,.23)
+B(galley,0x302a25,0,.08,.28,1.73,.16,.47)
+B(galley,oak,0,.5,.28,1.78,.74,.55)
+B(galley,clay,0,.89,.3,1.8,.055,.61)
+B(galley,clay,0,1.135,.018,1.8,.45,.04)
+for(let x of [-.6,0,.6]){
+ B(galley,x===0?0x394040:sage,x,.49,.566,.586,.77,.033)
+ B(galley,metal,x,.802,.601,.28,.018,.034)
+}
+for(let y of [.377,.61])B(galley,0x243b31,-.6,y,.587,.58,.009,.01)
+for(let i=0;i<14;i++)B(galley,iron,-.23+.035*i,.147,.588,.014,.056,.008)
+B(galley,0xb5b7aa,.223,.726,.59,.071,.022,.01)
+B(galley,0x161b1f,-.57,.93,.307,.33,.023,.49)
+for(let z of [.2,.404]){
+ put(galley,new T.TorusGeometry(.09,.004,6,40),0xa2a099,-.57,.944,z).rotation.x=pi/2
+}
+for(let i=0;i<4;i++)cyl(galley,i===0?0xb54a25:0x9ca29e,-.645+i*.05,.945,.521,.009,.003)
+B(galley,sage,-.57,1.742,.184,.56,.165,.37)
+B(galley,iron,-.57,1.65,.18,.52,.025,.32)
+B(galley,glow,-.57,1.632,.29,.444,.012,.021)
+B(galley,oak,-.57,2.04,.11,.265,.44,.2)
+bowl(galley,.59,.939,.347,.44,.375);tap(galley,.59,.918,.105,.32,.184)
+B(galley,oak,.36,1.89,.116,1.01,.045,.23)
+for(let x of [.1,.25,.4]){cyl(galley,cream,x,1.973,.13,.048,.12);put(galley,new T.TorusGeometry(.027,.008,6,12),cream,x+.053,1.978,.13)}
+// Clipped corner follows the octagon. Thin internal linings keep fittings off the masonry.
+const outline=[[-2.31,.1],[-.56,.1],[-.56,2],[-1.28,2],[-2.31,.97]]
+function panel(a,b,h,y,m,depth=.07){
+ let dx=b[0]-a[0],dz=b[1]-a[1]
+ B(bath,m,(a[0]+b[0])/2,y,(a[1]+b[1])/2,Math.hypot(dx,dz)+.035,h,depth).rotation.y=-Math.atan2(dz,dx)
+}
+for(let i of [0,2,3,4])panel(outline[i],outline[(i+1)%5],2.35,1.175,clay)
+for(let h of [.035,2.35]){
+ let shape=new T.Shape(outline.map(([x,z])=>new T.Vector2(x,z)))
+ let surface=put(bath,new T.ShapeGeometry(shape),h<1?0x908679:cream,0,h,0)
+ surface.rotation.x=pi/2
+}
+for(let [z,d] of [[.33,.46],[1.68,.64]]){
+ B(bath,sage,-.56,1.175,z,.08,2.35,d)
+ for(let s=0;s<d-.02;s+=.046)B(bath,oak,-.507,1.16,z-d/2+.025+s,.024,2.3,.032)
+}
+B(bath,sage,-.56,2.231,.976,.08,.238,.91)
+B(bath,metal,-.48,2.14,1.048,.035,.038,1.92)
+let slider=group(S,-.461,0,.96),opened=true
+B(slider,oak,0,1.075,0,.045,2.1,.84)
+for(let s of [-1,1])B(slider,metal,s*.036,1,-.35,.034,.235,.026)
+slider.position.z=1.79
+// Shower, linear drain, controls and clear splash screen
+for(let i=0;i<8;i++){let y=.21+i*.267;B(bath,0x9b8c76,-1.43,y,.137,1.66,.009,.006);B(bath,0x9b8c76,-1.767,y,1.459,1.42,.009,.012).rotation.y=-q}
+B(bath,0xada99c,-1.815,.047,.59,.88,.022,.88)
+B(bath,slate,-2.16,.061,.59,.05,.007,.64)
+for(let z=.2;z<1.01;z+=.1)B(bath,0x657a70,-2.262,1.165,z,.036,2.26,.096)
+rod(bath,metal,[-2.204,.94,.62],[-2.204,2.1,.62],.016)
+rod(bath,metal,[-2.204,2.1,.62],[-1.86,2.1,.62],.015)
+cyl(bath,metal,-1.86,2.07,.62,.116,.044)
+rod(bath,metal,[-2.174,1.05,.47],[-2.174,1.05,.77],.036)
+rod(bath,metal,[-1.37,.06,.65],[-1.37,2,.65],.012)
+rod(bath,metal,[-1.37,2,.15],[-1.37,2,.65],.011)
+B(bath,new T.MeshStandardMaterial({color:0xb5d8d1,transparent:true,opacity:.18,depthWrite:false}),-1.37,1.03,.4,.012,1.94,.5)
+// Basin, illuminated mirror, towel loop
+B(bath,sage,-.985,.63,.286,.53,.355,.28)
+bowl(bath,-.985,.839,.335,.54,.30);tap(bath,-1.09,.815,.156,.25,.152)
+B(bath,metal,-.985,1.507,.152,.532,.773,.035)
+B(bath,0x9eafb0,-.985,1.507,.177,.494,.735,.019)
+B(bath,glow,-.985,1.94,.191,.48,.034,.059)
+cyl(bath,glow,-1.415,2.317,.933,.16,.027)
+// WC faces the basin
+B(bath,sage,-.96,.575,1.881,.657,1.11,.16)
+B(bath,clay,-.96,1.14,1.88,.69,.038,.2)
+B(bath,metal,-.96,.87,1.79,.214,.13,.02)
+for(let x of [-1,-.921])cyl(bath,cream,x,.87,1.77,.029,.022).rotation.x=pi/2
+cyl(bath,porcelain,-.96,.295,1.562,.14,.25,.199).scale.z=1.37
+cyl(bath,0x666762,-.96,.428,1.562,.16,.015).scale.z=1.35
+put(bath,new T.TorusGeometry(.165,.033,8,36),porcelain,-.96,.45,1.562).rotation.x=pi/2
+bath.children.at(-1).scale.y=1.37
+B(bath,porcelain,-.96,.414,1.746,.35,.069,.118)
+let rail=group(bath,-1.66,0,1.537,-q)
+rod(rail,metal,[-.21,1.38,0],[.21,1.38,0],.014);B(rail,cream,0,1.15,0,.32,.47,.045)
+fit.updateMatrixWorld(true)
+fit.traverse(o=>{if(o.isMesh&&!o.material.transparent)surfaces.push(o)})
+const privacy=document.getElementById('privacy')
+function setPrivacy(v){
+ if(!v&&abs(x+.46)<.18&&z>.39&&z<2.24){privacy.textContent='Step clear of door';return}
+ opened=v;privacy.textContent=opened?'Close bathroom':'Open bathroom'
+}
+privacy.onclick=()=>setPrivacy(!opened)
+function blocked(X,Z){
+ if(X>1.33&&Z>-.72&&Z<1.35)return true
+ if(X<-.39&&Z>-.047&&Z<.243)return true
+ if(X<-.39&&Z>1.85)return true
+ if(X>-.71&&X<-.31&&Z>.1&&(Z<.68||Z>1.24||slider.position.z<1.73))return true
+ if(X<-.7&&Z>.24){
+ if(X< -2.13||Z-X>3.105)return true
+ if(X> -1.37&&(Z<.605||Z>1.19))return true
+ if(abs(X+1.37)<.11&&Z<.76)return true
+ }
+ return false
+}
+
 // Only illuminate the current chamber
 let all=[];S.traverse(a=>{if(a.isPointLight)all.push(a)})
 let names=['Cellar','Entrance hall','Sitting room','Bedroom','Roof study','Podmurna'],keys={},x,z,y,yaw,pitch,j,auto=false,stairs=false,last=-1,drag,angle=0
 names.forEach((v,i)=>levels.add(new Option(v,i)))
 levels.add(new Option('Street · Café',6))
 levels.add(new Option('Street · Garden wall',7))
-function jump(i){auto=stairs=false;j=i;[x,z,yaw,pitch]=i==5?[-2,12.5,-.23,.38]:i==1?[0,1.94,0,-.12]:i==2?[1.46,-.59,2.37,-.19]:[.53,-.42,2.77,-.32];y=i==5?0:H[i];C.fov=69;C.updateProjectionMatrix();last=-1;update()}
+function jump(i){setPrivacy(true);slider.position.z=1.79;auto=stairs=false;j=i;[x,z,yaw,pitch]=i==5?[-2,12.5,-.23,.38]:i==1?[0,1.94,0,-.12]:i==2?[1.46,-.59,2.37,-.19]:[.53,-.42,2.77,-.32];y=i==5?0:H[i];C.fov=69;C.updateProjectionMatrix();last=-1;update()}
+levels.add(new Option('Kitchenette',8))
+levels.add(new Option('Shower room',9))
+levels.add(new Option('WC & basin',10))
 levels.onchange=()=>{
  const view=+levels.value
- if(view<6)jump(view)
+ if(view>=8){
+ jump(1);levels.value=view
+ ;[x,z,yaw,pitch]=view===8?[-.194,.47,-1.49,-.29]:view===9?[-.115,.976,1.77,-.27]:[-1.895,.746,-1.83,-.43]
+ if(view===10){setPrivacy(false);slider.position.z=.96}
+ C.fov=83;C.updateProjectionMatrix()
+}
+else if(view<6)jump(view)
  else{
  jump(5)
  let dir=view===6?1:-1
@@ -270,12 +408,14 @@ levels.onchange=()=>{
  levels.blur()
 }
 function update(){
+privacy.hidden=j!==1||stairs
 if(j!=last){last=j;levels.value=j;room.textContent=names[j];go.textContent=auto?'Stop walk':j==5?'Walk inside →':'Back to street';all.forEach(a=>a.visible=a.parent.parent===S?abs(a.parent.position.y-y)<1:a.parent.parent.position.y===y)
 let f=j==5?1:j
 let poly=r=>Array.from({length:8},(_,i)=>[r*sin(i*q+q/2)/cos(q/2),r*cos(i*q+q/2)/cos(q/2)].join()).join(' ')
-let shapes=[[[ -1.3,1.3,2.6,.52]],[[-1.98,-.43,.57,1.5]],[[-1.84,-.43,.79,1.9],[-.56,.14,.94,.94]],[[-2.08,-.2,2.09,1.45]],[[-.7,.84,1.4,.64]]][f].map(v=>'<rect x="'+v[0]+'" y="'+v[1]+'" width="'+v[2]+'" height="'+v[3]+'" fill="#d2c4ac" stroke="#958571" stroke-width=".025" rx=".08"/>').join('')
+let shapes=[[[ -1.3,1.3,2.6,.52]],[[1.49,-.58,.6,1.8]],[[-1.84,-.43,.79,1.9],[-.56,.14,.94,.94]],[[-2.08,-.2,2.09,1.45]],[[-.7,.84,1.4,.64]]][f].map(v=>'<rect x="'+v[0]+'" y="'+v[1]+'" width="'+v[2]+'" height="'+v[3]+'" fill="#d2c4ac" stroke="#958571" stroke-width=".025" rx=".08"/>').join('')
+if(f===1)shapes+='<g stroke="#34564c" stroke-width=".038" fill="#dbe4db"><path d="M-.56 .56V.1H-2.31V.97L-1.28 2H-.56V1.36" /><rect x="-2.25" y=".16" width=".86" height=".86" fill="#9ec9cb"/><rect x="-1.25" y=".17" width=".54" height=".3" fill="white"/><ellipse cx="-.96" cy="1.59" rx=".2" ry=".29" fill="white"/><circle cx="1.8" cy="-.38" r=".093"/><circle cx="1.8" cy="-.18" r=".093"/><rect x="1.55" y=".71" width=".36" height=".42" fill="#9ec9cb"/></g><g font-size=".18" fill="#193832" text-anchor="middle"><text x="-1.82" y=".64">Shower</text><text x="-.96" y="1.65">WC</text><text x="-.98" y=".38">Basin</text><text x="1.8" y=".37">Fridge</text><text x="1.8" y=".97">Sink</text></g>'
 drawing.innerHTML='<svg viewBox="-5 -5 10 11"><polygon fill="#94513d" points="'+poly(O)+'"/><polygon fill="#fffdf3" points="'+poly(I)+'"/>'+ (f==1?'<rect x="-.565" y="2.38" width="1.13" height="1.81" fill="#fffdf3"/><text y="4.65" text-anchor="middle" font-size=".33">Street door</text>':'')+windows[f].map(a=>'<rect transform="rotate('+(-45*a)+')" x="-.42" y="2.38" width=".84" height="1.82" fill="#b5d5da"/>').join('')+shapes+Array.from({length:15},(_,i)=>'<rect x="'+(-1.16+i*.155)+'" y="-1.6" width=".15" height=".9" fill="#b68e64" stroke="white" stroke-width=".017"/>').join('')+'<path d="M-1 -1.15H1l-.25 -.16m.25 .16l-.25 .16" stroke="#382617" fill="none" stroke-width=".045"/><path id=dot fill="#036e78" d="M0 -.32L.19 .19 0 .11 -.19 .19Z"/><path d="M-1 5.2h2" stroke="black" stroke-width=".08"/><text y="5.65" font-size=".31" text-anchor="middle">2 m</text></svg>'
-notes.textContent=['Storage concept.','Dark door on the angled face.','Three street-facing windows.','Wider upper openings.','Roof space shown schematically.','Follow the dark door into the hall.'][j]+' Stairs rise from left to right.'}
+notes.textContent=['Storage concept.','Proposed fit-out · Left on entry, an enclosed shower room with WC and hand basin. Opposite, a 1.8 m kitchen with a two-zone induction hob, prep space over a compact fridge and a sink. Plumbing and extraction routes need a site survey.','Three street-facing windows.','Wider upper openings.','Roof space shown schematically.','Follow the dark door into the hall.'][j]+' Stairs rise from left to right.'}
 document.getElementById('dot').setAttribute('transform','translate('+(j==5?0:x)+' '+(j==5?4.25:z)+') rotate('+(-yaw*180/pi)+')')}
 plan.onclick=()=>sheet.classList.toggle('open')
 go.onclick=()=>{if(auto){auto=false;last=-1;return}if(j!=5)return jump(5);jump(5);auto=true;last=-1}
@@ -307,7 +447,7 @@ if(z>-.81||z< -1.49)return
 if(x<=-1.16&&j<4)stairs=true
 else if(x>=1.16&&j>0){j--;stairs=true}else return
 }
-if(!stairs&&((j==1&&X< -1.25&&abs(Z-.32)<.94)||(j==2&&((X<-.9&&abs(Z-.52)<1.14)||Math.hypot(X+.09,Z-.61)<.58))||(j==3&&X<.14&&Z>-.32&&Z<1.38)||(j==4&&abs(X)<.8&&Z>.29&&Z<1.55)||(j==0&&Z>1.05&&Math.hypot(X,Z)>1.59)))return
+if(!stairs&&((j==1&&blocked(X,Z))||(j==2&&((X<-.9&&abs(Z-.52)<1.14)||Math.hypot(X+.09,Z-.61)<.58))||(j==3&&X<.14&&Z>-.32&&Z<1.38)||(j==4&&abs(X)<.8&&Z>.29&&Z<1.55)||(j==0&&Z>1.05&&Math.hypot(X,Z)>1.59)))return
 }
 x=X;z=Z
 }
@@ -317,7 +457,8 @@ yaw+=dt*1.7*((keys.arrowleft||0)-(keys.arrowright||0))
 if(F||A){if(auto){auto=false;last=-1}move(x+v*(A*cos(yaw)-F*sin(yaw)),z);move(x,z-v*(F*cos(yaw)+A*sin(yaw)))}
 if(auto){let X=0,Z=z>5.38?5.36:.52,L=Math.hypot(X-x,Z-z);if(L<v&&Z==.52){auto=false;last=-1}else{move(x+(X-x)*min(1,v/L),z+(Z-z)*min(1,v/L));yaw+=(Math.atan2(x,max(.01,z-4.9))-yaw)*dt*4;pitch+=(-.1-pitch)*dt*1.4}}
 angle+=((abs(x)<1.7&&abs(z-O)<2.05?1.57:0)-angle)*min(1,dt*6);door.rotation.y=angle
-C.position.set(x,y+1.59,z);C.rotation.set(pitch,yaw,0,'YXZ');let stamp=[x,y,z,pitch,yaw,C.fov,night,angle.toFixed(3),innerWidth,innerHeight,revision].join()
+slider.position.z+=((opened?1.79:.96)-slider.position.z)*min(1,dt*11)
+C.position.set(x,y+1.59,z);C.rotation.set(pitch,yaw,0,'YXZ');let stamp=[x,y,z,pitch,yaw,C.fov,night,angle.toFixed(3),slider.position.z.toFixed(3),innerWidth,innerHeight,revision].join()
 if(stamp!==previous){
  previous=stamp;update()
  if(R.isWebGLRenderer){
@@ -409,7 +550,7 @@ let el=document.createElement('canvas')
 if(el.getContext('webgl2',{antialias:true})||el.getContext('webgl',{antialias:true}))return new T.WebGLRenderer({canvas:el,antialias:true})
 let ctx=el.getContext('2d'),W,H,img,Z,prev='',meshes=[],cache=new Map()
 function render(s,c){
-let key=[revision,...c.position.toArray(),...c.rotation.toArray(),c.fov,night,door.rotation.y.toFixed(3)].join()
+let key=[revision,slider.position.z.toFixed(3),...c.position.toArray(),...c.rotation.toArray(),c.fov,night,door.rotation.y.toFixed(3)].join()
 if(key==prev)return;prev=key
 c.updateMatrixWorld();s.updateMatrixWorld()
 let pixels=img.data,F=H*.5/Math.tan(c.fov*pi/360),bg=s.background.getHex()
