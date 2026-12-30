@@ -359,6 +359,99 @@ bath.children.at(-1).scale.y=1.37
 B(bath,porcelain,-.96,.414,1.746,.35,.069,.118)
 let rail=group(bath,-1.66,0,1.537,-q)
 rod(rail,metal,[-.21,1.38,0],[.21,1.38,0],.014);B(rail,cream,0,1.15,0,.32,.47,.045)
+// Guest spaces sit inside the existing structural shell.
+const tasting=group(fit,0,H[0],0),loft=group(fit,0,H[4],0)
+for(const barrel of [...furniture[0].children].slice(1,8)){
+ barrel.traverse(o=>{const i=surfaces.indexOf(o);if(i>=0)surfaces.splice(i,1)})
+ barrel.removeFromParent()
+}
+const claret=0x67232c,bottleGreen=0x193229,linen=0xeedec3
+function vintage(p,x,z,foil){
+ const a=group(p,x,.79,z)
+ cyl(a,bottleGreen,0,.097,0,.043,.194,.043,18)
+ cyl(a,bottleGreen,0,.215,0,.043,.045,.016,18)
+ cyl(a,bottleGreen,0,.26,0,.016,.06,.016,14)
+ cyl(a,foil,0,.294,0,.018,.054,.018,14)
+ cyl(a,linen,0,.108,0,.044,.094,.044,18)
+ cyl(a,foil,0,.083,0,.0445,.009,.0445,18)
+ cyl(a,metal,0,.129,0,.0445,.009,.0445,18)
+}
+for(let s of [-1,1]){
+ B(tasting,oak,.88*s,1.04,2.1,.08,2.08,.38)
+ B(tasting,metal,.88*s,1.06,1.9,.012,1.94,.014)
+}
+B(tasting,0x38241e,0,1.04,2.294,1.77,2.05,.04)
+for(let i=0;i<6;i++)B(tasting,oak,0,.14+i*.375,1.992,1.75,.058,.24)
+for(let i=0;i<5;i++){
+ let h=.24+i*.375
+ B(tasting,glow,0,h+.215,2.024,1.55,.012,.02)
+ for(let n=-5;n<=5;n++){
+ if((i*3+n)%7===0)continue
+ let x=n*.15
+ rod(tasting,bottleGreen,[x,h,2.24],[x,h,2.023],.054)
+ rod(tasting,i%2?claret:metal,[x,h,2.03],[x,h,1.871],.023)
+ }
+}
+B(tasting,0x733a30,0,.018,.69,2.5,.034,1.49)
+for(let z of [.02,1.36])B(tasting,0xc59865,0,.039,z,2.34,.008,.019)
+cyl(tasting,oak,0,.754,.67,.475,.07,.475,48)
+cyl(tasting,iron,0,.39,.67,.091,.68)
+cyl(tasting,iron,0,.065,.67,.296,.055)
+cyl(tasting,metal,0,.711,.67,.461,.014)
+vintage(tasting,-.093,.864,claret);vintage(tasting,.075,.831,brass)
+for(let s of [-1,1]){
+ let a=group(tasting,s*.804,0,.676,-s*pi/2)
+ for(let dx of [-.176,.176])for(let dz of [-.165,.165])B(a,oak,dx,.245,dz,.041,.43,.041)
+ cushion(a,sage,0,.49,0,.464,.118,.433)
+ B(a,oak,0,.68,-.215,.41,.5,.062)
+ cushion(a,sage,0,.822,-.178,.446,.304,.091)
+ let x=s*.252
+ cyl(tasting,0xb6b8ad,x,.795,.591,.039,.008)
+ cyl(tasting,0xd1d2c7,x,.851,.591,.005,.112)
+ cyl(tasting,0xaabdc0,x,.934,.591,.021,.065,.057)
+ cyl(tasting,0xd6e0d9,x,.995,.591,.057,.06,.042)
+ cyl(tasting,0x7d8c88,x,1.026,.591,.039,.004)
+}
+B(tasting,linen,0,.798,.434,.208,.012,.142)
+for(let i=0;i<4;i++)B(tasting,i?0x63554a:claret,0,.805,.478-i*.024,i?.111:.163,.002,i?.004:.01)
+rod(tasting,iron,[0,2.41,.7],[0,1.97,.7],.009)
+cyl(tasting,metal,0,1.935,.7,.208,.14,.04)
+cyl(tasting,glow,0,1.863,.7,.166,.012)
+let pendant=new T.PointLight(0xffcf90,2.45,3.3)
+pendant.position.set(0,1.776,.7);tasting.add(pendant)
+// Full-length single bed and a separate writing desk.
+let bed=group(loft,-1.29,0,.565)
+B(bed,oak,0,.236,0,.958,.33,2.065)
+for(let z of [-.49,.49]){
+ B(bed,0x724729,.484,.247,z,.025,.253,.933)
+ B(bed,metal,.507,.28,z,.025,.026,.153)
+}
+B(bed,oak,0,.586,1.019,.972,1.052,.083)
+cushion(bed,0x7e8a77,0,.772,.956,.881,.568,.091)
+cushion(bed,porcelain,0,.487,0,.9,.204,2)
+cushion(bed,linen,0,.62,-.166,.93,.134,1.498)
+cushion(bed,0xf6ebd9,0,.738,.714,.697,.217,.409).rotation.x=-.19
+cushion(bed,sage,0,.718,-.235,.957,.061,.419)
+for(let z of [-.395,-.075]) B(bed,0xc5b58c,0,.75,z,.853,.005,.014)
+B(loft,0x86412d,-.405,.012,.147,.604,.019,1.39)
+for(let x of [-.655,-.155])B(loft,linen,x,.025,.147,.015,.006,1.34)
+cyl(loft,metal,1.061,.829,1.19,.105,.038)
+rod(loft,metal,[1.061,.84,1.19],[1.061,1.24,1.19],.015)
+cyl(loft,glow,1.061,1.224,1.19,.138,.202,.091,24)
+for(let i=0;i<8;i++){
+ let b=group(loft,0,0,0,i*q)
+ B(b,oak,0,.355,2.413,2.03,.709,.072)
+ B(b,0x573720,0,.733,2.406,2.03,.061,.12)
+}
+// Leave the eastern landing open. Protect the two long sides and low end of the opening.
+for(let z of [-1.62,-.69]){
+ B(loft,oak,0,1.04,z,2.38,.074,.067)
+ for(let i=0;i<20;i++)B(loft,iron,-1.16+i*2.32/19,.512,z,.019,1.024,.019)
+}
+B(loft,oak,-1.16,1.04,-1.155,.067,.074,.935)
+for(let i=0;i<7;i++)B(loft,iron,-1.16,.52,-1.5+i*.114,.021,1.04,.021)
+furniture[4].position.x=.63
+
 fit.updateMatrixWorld(true)
 fit.traverse(o=>{if(o.isMesh&&!o.material.transparent)surfaces.push(o)})
 const privacy=document.getElementById('privacy')
@@ -382,11 +475,11 @@ function blocked(X,Z){
 
 // Only illuminate the current chamber
 let all=[];S.traverse(a=>{if(a.isPointLight)all.push(a)})
-let names=['Cellar','Entrance hall','Sitting room','Bedroom','Roof study','Podmurna'],keys={},x,z,y,yaw,pitch,j,auto=false,stairs=false,last=-1,drag,angle=0
+let names=['Wine cellar','Entrance hall','Sitting room','Main bedroom','Attic bedroom','Podmurna'],keys={},x,z,y,yaw,pitch,j,auto=false,stairs=false,last=-1,drag,angle=0
 names.forEach((v,i)=>levels.add(new Option(v,i)))
 levels.add(new Option('Street · Café',6))
 levels.add(new Option('Street · Garden wall',7))
-function jump(i){setPrivacy(true);slider.position.z=1.79;auto=stairs=false;j=i;[x,z,yaw,pitch]=i==5?[-2,12.5,-.23,.38]:i==1?[0,1.94,0,-.12]:i==2?[1.46,-.59,2.37,-.19]:[.53,-.42,2.77,-.32];y=i==5?0:H[i];C.fov=69;C.updateProjectionMatrix();last=-1;update()}
+function jump(i){setPrivacy(true);slider.position.z=1.79;auto=stairs=false;j=i;[x,z,yaw,pitch]=i==5?[-2,12.5,-.23,.38]:i==0?[.47,-.52,2.82,-.397]:i==4?[1.56,-.52,2.265,-.336]:i==1?[0,1.94,0,-.12]:i==2?[1.46,-.59,2.37,-.19]:[.53,-.42,2.77,-.32];y=i==5?0:H[i];C.fov=i===0||i===4?82:69;C.updateProjectionMatrix();last=-1;update()}
 levels.add(new Option('Kitchenette',8))
 levels.add(new Option('Shower room',9))
 levels.add(new Option('WC & basin',10))
@@ -412,10 +505,12 @@ privacy.hidden=j!==1||stairs
 if(j!=last){last=j;levels.value=j;room.textContent=names[j];go.textContent=auto?'Stop walk':j==5?'Walk inside →':'Back to street';all.forEach(a=>a.visible=a.parent.parent===S?abs(a.parent.position.y-y)<1:a.parent.parent.position.y===y)
 let f=j==5?1:j
 let poly=r=>Array.from({length:8},(_,i)=>[r*sin(i*q+q/2)/cos(q/2),r*cos(i*q+q/2)/cos(q/2)].join()).join(' ')
-let shapes=[[[ -1.3,1.3,2.6,.52]],[[1.49,-.58,.6,1.8]],[[-1.84,-.43,.79,1.9],[-.56,.14,.94,.94]],[[-2.08,-.2,2.09,1.45]],[[-.7,.84,1.4,.64]]][f].map(v=>'<rect x="'+v[0]+'" y="'+v[1]+'" width="'+v[2]+'" height="'+v[3]+'" fill="#d2c4ac" stroke="#958571" stroke-width=".025" rx=".08"/>').join('')
+let shapes=[[[-.92,1.89,1.84,.42],[-1.035,.445,.464,.45],[.571,.445,.464,.45]],[[1.49,-.58,.6,1.8]],[[-1.84,-.43,.79,1.9],[-.56,.14,.94,.94]],[[-2.08,-.2,2.09,1.45]],[[-.07,.84,1.4,.64],[-1.77,-.47,.96,2.07]]][f].map(v=>'<rect x="'+v[0]+'" y="'+v[1]+'" width="'+v[2]+'" height="'+v[3]+'" fill="#d2c4ac" stroke="#958571" stroke-width=".025" rx=".08"/>').join('')
+if(f===0)shapes+='<circle cx="0" cy=".67" r=".475" fill="#94613f"/><text x="0" y="2.16" text-anchor="middle" font-size=".18">Wine rack</text>'
+if(f===4)shapes+='<rect x="-1.64" y="1.11" width=".7" height=".36" rx=".06" fill="white"/><text x=".63" y="1.22" font-size=".21" text-anchor="middle">Desk</text><text x="-1.29" y=".53" font-size=".19" text-anchor="middle">Single</text>'
 if(f===1)shapes+='<g stroke="#34564c" stroke-width=".038" fill="#dbe4db"><path d="M-.56 .56V.1H-2.31V.97L-1.28 2H-.56V1.36" /><rect x="-2.25" y=".16" width=".86" height=".86" fill="#9ec9cb"/><rect x="-1.25" y=".17" width=".54" height=".3" fill="white"/><ellipse cx="-.96" cy="1.59" rx=".2" ry=".29" fill="white"/><circle cx="1.8" cy="-.38" r=".093"/><circle cx="1.8" cy="-.18" r=".093"/><rect x="1.55" y=".71" width=".36" height=".42" fill="#9ec9cb"/></g><g font-size=".18" fill="#193832" text-anchor="middle"><text x="-1.82" y=".64">Shower</text><text x="-.96" y="1.65">WC</text><text x="-.98" y=".38">Basin</text><text x="1.8" y=".37">Fridge</text><text x="1.8" y=".97">Sink</text></g>'
 drawing.innerHTML='<svg viewBox="-5 -5 10 11"><polygon fill="#94513d" points="'+poly(O)+'"/><polygon fill="#fffdf3" points="'+poly(I)+'"/>'+ (f==1?'<rect x="-.565" y="2.38" width="1.13" height="1.81" fill="#fffdf3"/><text y="4.65" text-anchor="middle" font-size=".33">Street door</text>':'')+windows[f].map(a=>'<rect transform="rotate('+(-45*a)+')" x="-.42" y="2.38" width=".84" height="1.82" fill="#b5d5da"/>').join('')+shapes+Array.from({length:15},(_,i)=>'<rect x="'+(-1.16+i*.155)+'" y="-1.6" width=".15" height=".9" fill="#b68e64" stroke="white" stroke-width=".017"/>').join('')+'<path d="M-1 -1.15H1l-.25 -.16m.25 .16l-.25 .16" stroke="#382617" fill="none" stroke-width=".045"/><path id=dot fill="#036e78" d="M0 -.32L.19 .19 0 .11 -.19 .19Z"/><path d="M-1 5.2h2" stroke="black" stroke-width=".08"/><text y="5.65" font-size=".31" text-anchor="middle">2 m</text></svg>'
-notes.textContent=['Storage concept.','Proposed fit-out · Left on entry, an enclosed shower room with WC and hand basin. Opposite, a 1.8 m kitchen with a two-zone induction hob, prep space over a compact fridge and a sink. Plumbing and extraction routes need a site survey.','Three street-facing windows.','Wider upper openings.','Roof space shown schematically.','Follow the dark door into the hall.'][j]+' Stairs rise from left to right.'}
+notes.textContent=['Private tasting for two. Proposed welcome selection — one Polish red and one Polish white, with a tasting card and two glasses. The rack holds reserve bottles.','Proposed fit-out · Left on entry, an enclosed shower room with WC and hand basin. Opposite, a 1.8 m kitchen with a two-zone induction hob, prep space over a compact fridge and a sink. Plumbing and extraction routes need a site survey.','Three street-facing windows.','Wider upper openings.','Proposed single guest bedroom with a 90 × 200 cm bed, under-bed storage and a desk. Roof clearance, ventilation and escape route require assessment before sleeping use.','Follow the dark door into the hall.'][j]+' Stairs rise from left to right.'}
 document.getElementById('dot').setAttribute('transform','translate('+(j==5?0:x)+' '+(j==5?4.25:z)+') rotate('+(-yaw*180/pi)+')')}
 plan.onclick=()=>sheet.classList.toggle('open')
 go.onclick=()=>{if(auto){auto=false;last=-1;return}if(j!=5)return jump(5);jump(5);auto=true;last=-1}
@@ -447,7 +542,7 @@ if(z>-.81||z< -1.49)return
 if(x<=-1.16&&j<4)stairs=true
 else if(x>=1.16&&j>0){j--;stairs=true}else return
 }
-if(!stairs&&((j==1&&blocked(X,Z))||(j==2&&((X<-.9&&abs(Z-.52)<1.14)||Math.hypot(X+.09,Z-.61)<.58))||(j==3&&X<.14&&Z>-.32&&Z<1.38)||(j==4&&abs(X)<.8&&Z>.29&&Z<1.55)||(j==0&&Z>1.05&&Math.hypot(X,Z)>1.59)))return
+if(!stairs&&((j==1&&blocked(X,Z))||(j==2&&((X<-.9&&abs(Z-.52)<1.14)||Math.hypot(X+.09,Z-.61)<.58))||(j==3&&X<.14&&Z>-.32&&Z<1.38)||(j==4&&((abs(X-.63)<.79&&Z>.72&&Z<1.61)||Math.hypot(X-.63,Z-.48)<.362||(X> -1.9&&X<-.68&&Z>-.58&&Z<1.73)))||(j==0&&((Z>1.05&&Math.hypot(X,Z)>1.59)||Math.hypot(X,Z-.67)<.62||(abs(abs(X)-.804)<.36&&abs(Z-.676)<.35)))))return
 }
 x=X;z=Z
 }
