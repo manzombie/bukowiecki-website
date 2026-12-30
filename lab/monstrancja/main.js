@@ -1,17 +1,15 @@
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(69,1,.025,90),R=renderer(),pi=Math.PI,q=pi/4,O=4.157,I=2.4,k=Math.tan(q/2),{sin,cos,abs,min,max}=Math;
 document.body.append(R.domElement);R.setPixelRatio(min(devicePixelRatio,1.65));onresize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};onresize()
 let seed=23,rand=()=>((seed=seed*16807%2147483647)/2147483647)
-function texture(type,n,m,size){
-let c=document.createElement('canvas');c.width=c.height=1024;let g=c.getContext('2d'),w=1024/n,h=1024/m;
-g.fillStyle=['#b39a81','#3e271b','#655e58','#68311d'][type];g.fillRect(0,0,1024,1024)
-for(let j=0;j<m;j++)for(let i=-1;i<n;i++){
-let x=i*w+j%2*w/2,y=j*h,l=rand()*17+29,d=[3,1,4,2][type];
-g.fillStyle=['hsl('+(7+rand()*12)+' '+(rand()<.11?17:43)+'% '+l+'%)','hsl(29 41% '+l+'%)','hsl(28 7% '+(l+10)+'%)','hsl(16 55% '+l+'%)'][type];g.beginPath();g.roundRect(x+d,y+d,w-d*2,h-d*2,type==2?13:4);g.fill();g.strokeStyle='#2e160951';g.lineWidth=3;g.stroke()
-for(let a=0;a<90;a++){g.fillStyle=rand()<.5?'#ffebc522':'#1c110b29';g.fillRect(x+rand()*w,y+rand()*h,type==1?rand()*145:rand()*8,rand()*3)}
-g.fillStyle='#ffddb44a';g.fillRect(x+d,y+d,w-2*d,2)}
-let im=g.getImageData(0,0,1024,1024);for(let i=0;i<im.data.length;i+=4){let a=(rand()-.5)*32;for(let j=0;j<3;j++)im.data[i+j]+=a}g.putImageData(im,0,0)
-let t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/size,1/size);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return new T.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.012,side:T.DoubleSide})}
-let brick=texture(0,8,24,2.4),oak=texture(1,2,16,2.7),stone=texture(2,12,16,2.4),tile=texture(3,14,9,2.5),iron=0x252326,cream=0xe5d5b9,brass=0xb4894c,cache={}
+// Keep geometry deterministic independently of material loading.
+seed=1689112384
+function texture(color){
+ let c=document.createElement('canvas');c.width=c.height=1024
+ let ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1024,1024)
+ let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ return new T.MeshStandardMaterial({map,side:T.DoubleSide})
+}
+let brick=texture('#975745'),oak=texture('#815132'),stone=texture('#847b73'),tile=texture('#914a33'),iron=0x252326,cream=0xe5d5b9,brass=0xb4894c,cache={}
 function put(p,g,m,x,y,z){let a=new T.Mesh(g,m.isMaterial?m:cache[m]??=new T.MeshStandardMaterial({color:m,side:T.DoubleSide}));a.position.set(x,y,z);p.add(a);return a}
 function group(p,x,y,z,a=0){let b=new T.Group();p.add(b);b.position.set(x,y,z);b.rotation.y=a;return b}
 function B(p,m,x,y,z,w,h,d,f=0){let g=new T.BoxGeometry(w,h,d),{position:v,uv:u,normal:n}=g.attributes
@@ -22,7 +20,7 @@ function rod(p,m,a,b,r){let A=new T.Vector3(...a),D=new T.Vector3(...b).sub(A),o
 let sky=new T.HemisphereLight(0xfff4e3,0xbba08f,1.55),sun=new T.DirectionalLight(0xffe6c1,2.1);sun.position.set(6,10,5);S.add(sky,sun)
 let night=false
 function daylight(){S.background=new T.Color(night?0x22334b:0xc1def6);S.fog=new T.FogExp2(S.background,.033);sky.intensity=night?.29:1.42;sun.intensity=night?.11:1.95;light.textContent=night?'☾ Dusk':'☀ Day'}
-light.onclick=()=>{night=!night;daylight()};daylight()
+light.onclick=()=>{night=!night;daylight();changeMap()};daylight()
 let H=[-2.8,0,3.55,6.65,9.32,13.8],door,windows=[],lamps=[]
 function lamp(p,x,y,z){let l=new T.PointLight(0xffbd76,5,5);l.position.set(x,y,z);p.add(l);lamps.push(l);cyl(p,new T.MeshBasicMaterial({color:0xffe1ad}),x,y,z,.089,.29);for(let a of [-.16,.16])cyl(p,brass,x,y+a,z,.1,.036)}
 for(let j=0;j<5;j++){
@@ -71,27 +69,95 @@ let roof=new T.ConeGeometry(4.66,5.1,8,1,true,pi/8);let uv=roof.attributes.uv;fo
 put(S,roof,tile,0,11.87,0);cyl(S,brass,0,14.61,0,.038,1.1);put(S,new T.TorusGeometry(.22,.035,8,24),brass,0,14.88,0)
 for(let i=0;i<8;i++){let p=group(S,0,9.32,0,q*i+q/2);rod(p,oak,[0,0,4.42],[0,5,0],.13);rod(p,0xb05b36,[0,0,4.67],[0,5.1,0],.065)}
 let street=group(S,0,0,0,q)
-B(street,stone,0,-.16,6,70,.21,13)
+B(street,stone,0,-.16,6,78,.21,14)
+const glow=new T.MeshBasicMaterial({color:0xffe6af}),slate=0x383c40
+function town(p,w,h,tint,timber=false){
+ B(p,tint,0,h/2,-2.62,w,h,5.2)
+ B(p,0x948779,0,.24,.01,w,.48,.12)
+ for(let y=1.6;y<h-.55;y+=2.95){
+  B(p,cream,0,y-1.11,.05,w,.13,.21)
+  for(let x of [-w*.31,0,w*.31]){
+   let entry=y<2&&x===0
+   if(entry){
+    B(p,0x473a32,x,1.3,.085,1.42,2.6,.18)
+    for(let i of [-1,1])for(let t of [.72,1.73])B(p,0x584940,x+i*.29,t,.19,.51,.86,.06)
+    B(p,brass,.39,1.26,.24,.045,.24,.045)
+    for(let i=0;i<2;i++)B(p,0x9d9890,x,i*.13,.26,1.68,.22,.85-i*.38)
+    continue
+   }
+   B(p,0x4b423b,x,y,.04,1.2,1.84,.11)
+   B(p,rand()<.13?0xc79962:0x43515a,x,y,.11,1.06,1.68,.035)
+   for(let u of [-.56,0,.56])B(p,cream,x+u,y,.15,.062,1.82,.07)
+   for(let v of [-.88,.28,.88])B(p,cream,x,y+v,.16,1.24,.083,.11)
+   B(p,cream,x,y-.98,.18,1.41,.11,.34)
+   if(y<2)for(let s of [-1,1]){B(p,0x39413d,x+s*.84,y,.08,.42,1.83,.1);for(let z of [-.69,0,.69])B(p,0x272d2c,x+s*.84,y+z,.14,.42,.055,.04)}
+  }
+ }
+ for(let s of [-1,1]){
+  B(p,tile,0,h+.76,-2.65+s*1.48,w+.18,.15,3.54).rotation.x=s*.51
+  B(p,cream,0,h-.13,.06,w+.14,.26,.38)
+  B(p,slate,s*(w/2-.14),h*.5,.14,.085,h,.085)
+ }
+ B(p,brick,1,h+1.66,-2,.54,1.84,.62)
+ B(p,slate,1,h+2.6,-2,.68,.14,.74)
+ if(timber){
+  for(let a=-3;a<=3;a++)B(p,0x432d24,a*w/6,h/2,.21,.115,h,.11)
+  for(let b=0;b<h;b+=1.46)B(p,0x432d24,0,b,.22,w,.12,.12)
+  let tri=new T.Shape();tri.moveTo(-w/2,0);tri.lineTo(w/2,0);tri.lineTo(0,3.8);tri.closePath()
+  put(p,new T.ShapeGeometry(tri),cream,0,h-.05,.3)
+  for(let s of [-1,1]){rod(p,0x432d24,[0,h+3.8,.36],[s*w/2,h,.36],.105);B(p,tile,s*w/4,h+1.86,-2.38,Math.hypot(w/2,3.8)+.3,.15,5.8).rotation.z=-s*Math.atan2(3.8,w/2)}
+  B(p,0x432d24,0,h+1.8,.35,.13,3.6,.12);B(p,0x432d24,0,h+1.32,.35,w*.68,.13,.12)
+ }
+}
 for(let s of [-1,1]){
-B(street,brick,s*11,1.63,1.62,16,3.26,.62);B(street,0x64514a,s*11,3.3,1.62,16,.14,.8)
-for(let i=0;i<40;i++){let x=s*(i*.8+.4);B(street,0xaaa39a,x,-.06,4.63,.795,.12,1.16);B(street,0x817971,x,-.06,5.28,.796,.14,.15)}
-for(let i=0;i<5;i++){
-let p=group(street,s*(3+i*6),0,11.7),h=7+rand()*5
-B(p,[0xcdbca3,0xe8dec9,0xc99c83,0xd3cfc6,0xb9a893][i],0,h/2,1.6,6,h,4)
-for(let y=1.6;y<h-.7;y+=3){
-B(p,cream,0,y-1.11,-.49,6,.16,.29)
-for(let x of [-1.84,0,1.84]){
-B(p,0x344653,x,y,-.44,1.17,1.82,.12)
-for(let u of [-.61,0,.61])B(p,cream,x+u,y,-.53,.08,1.94,.09)
-for(let v of [-.91,.27,.91])B(p,cream,x,y+v,-.54,1.39,.09,.18)
-}}
-B(p,0x59423c,0,h,-.45,6,.23,.65)
+ B(street,brick,s*7.9,1.64,1.62,10,3.28,.62);B(street,0x64514a,s*7.9,3.32,1.62,10,.14,.8)
+ for(let i=0;i<43;i++){let x=s*(i*.8+.4);B(street,0xa9a39a,x,-.06,4.63,.795,.12,1.16);B(street,0x817971,x,-.06,5.28,.796,.14,.15)}
+ B(street,0xafa79c,s*19,-.08,3,31,.14,2.1)
+ B(street,0xaaa19b,s*17,-.07,10.48,34,.14,1.45)
+ for(let i=0;i<5;i++){
+  let a=s*(3.45+i*6.9)
+  town(group(street,a,0,11.54,pi),6.9,6.1+2.95*((i+1)%3),[0xe9dcc9,brick,0xc9b396,0xf6e8ce,0xbd9078][i])
+  if(i%2==0){
+   let p=group(street,a+1.2,0,11.2)
+   rod(p,iron,[0,3.4,0],[0,3.4,-1.02],.039);rod(p,iron,[0,3,0],[0,3.4,-.69],.033)
+   cyl(p,glow,0,3.69,-.93,.13,.52,.21,5);cyl(p,iron,0,4.04,-.93,.29,.2,.03,5)
+   for(let n=0;n<5;n++)rod(p,iron,[.13*cos(n*2*pi/5),3.43,-.93+.13*sin(n*2*pi/5)],[.21*cos(n*2*pi/5),3.95,-.93+.21*sin(n*2*pi/5)],.018)
+  }
+ }
+ for(let i=0;i<3;i++)town(group(street,s*(16.45+7*i),0,2.18),7,i?6.2:3.38,s<0?0xe0d5bf:0xf2e5ce)
+ town(group(street,s*31,0,7,-s*pi/2),10,9.12,s<0?cream:brick,true)
+ for(let t=0;t<3;t++){let x=s*(7.4+t*2.35);cyl(street,0x514031,x,3,-.48,.24,6,.12,8)
+ for(let a=0;a<37;a++)put(street,new T.IcosahedronGeometry(.47+rand()*1.23),[0x536835,0x74843a,0x395332,0x829748][a%4],x+rand()*4-2,4+rand()*4,rand()*3-1.9)}
 }
-for(let t=0;t<4;t++){let x=s*(5.2+t*4);cyl(street,0x514031,x,3,0,.23,6,.12)
-for(let a=0;a<15;a++)put(street,new T.DodecahedronGeometry(1+rand()),[0x536835,0x74843a,0x395332][a%3],x+rand()*3-1.5,4+rand()*4,rand()*2-1)}
+town(group(street,-18,0,-1.6,pi/2),7,9.1,cream,true)
+for(let x of [-12,-10,-8,-6,-5]){cyl(street,iron,x,.42,3.65,.048,.84,.05,8);cyl(street,iron,x,.81,3.65,.068,.07,.07,8)}
+for(let x of [-5.5,9.9]){
+ B(street,0x342b28,x,1.17,1.96,1.53,2.34,.1)
+ for(let t=0;t<13;t++)B(street,oak,x-.72+t*.12,1.07,2.03,.115,2.14,.07)
+ for(let i=-6;i<=6;i++)B(street,brick,x+i*.136,2.36-i*i*.006,2.06,.132,.24,.16).rotation.z=-i*.088
+ if(x<0)for(let i=-3;i<=3;i++)cyl(street,iron,x+i*.18,1.12,2.13,.023,2.2,.023,6)
 }
-for(let x of [-8,-6,-4,4,6,8]){cyl(street,iron,x,.42,3.65,.048,.84);cyl(street,iron,x,.81,3.65,.068,.07)}
-for(let x of [-6.6,5.3]){B(street,0x342b28,x,1.1,1.96,1.22,2.2,.1);for(let t=0;t<9;t++)B(street,0x67432e,x-.52+t*.13,1.06,2.03,.12,2.12,.07)}
+for(let i=0;i<30;i++)cyl(street,glow,3.5+i*.307,3.07-.14*abs(sin(i*.32)),2.06,.038,.075,.04,6)
+for(let u of [4.88,7.44,11.65]){
+ let p=group(street,u,0,2.94)
+ cyl(p,iron,0,.72,0,.405,.055);cyl(p,iron,0,.36,0,.052,.7);cyl(p,iron,0,.04,0,.26,.06)
+ for(let s of [-1,1]){
+ cyl(p,iron,s*.69,.42,0,.22,.045,.22,12)
+ for(let t of [-1,1]){rod(p,iron,[s*.88,0,.15*t],[s*.88,.87,.15*t],.018);rod(p,iron,[s*.56,0,.15*t],[s*.56,.42,.15*t],.018)}
+ B(p,iron,s*.88,.8,0,.035,.16,.37)
+ }
+ cyl(p,oak,0,.24,-.65,.21,.48,.29,8);cyl(p,0x3e552b,0,1.04,-.65,.33,1.28,.05,9)
+}
+function cushion(p,m,x,y,z,w,h,d){
+ let r=min(w,h,d)*.29,g=new T.BoxGeometry(w,h,d,6,6,6),v=g.attributes.position
+ for(let i=0;i<v.count;i++){
+ let P=new T.Vector3().fromBufferAttribute(v,i),E=new T.Vector3(w/2-r,h/2-r,d/2-r),K=P.clone().clamp(E.clone().negate(),E)
+ let D=P.clone().sub(K).normalize()
+ P.copy(K).addScaledVector(D,r+.009*cos(P.x/w*pi)*cos(P.z/d*pi))
+ v.setXYZ(i,P.x,P.y,P.z)
+ }
+ g.computeVertexNormals();return put(p,g,m,x,y,z)
+}
 let furniture=[]
 function table(p,x,z,w,d,h){B(p,oak,x,h,z,w,.09,d);for(let i of [-1,1])for(let t of [-1,1])B(p,iron,x+i*(w/2-.078),h/2,z+t*(d/2-.07),.055,h,.055)}
 function books(p,x,y,z){for(let i=0;i<3;i++){B(p,[0x71412f,cream,0x414f42][i],x,y+i*.055,z,.31,.05,.22).rotation.y=i*.17}}
@@ -100,22 +166,109 @@ let p=group(S,0,H[j],0);furniture[j]=p
 if(j==0){for(let i=0;i<9;i++){let a=group(p,0,0,0,i*.21-.8);for(let y of [.4,1.16]){cyl(a,oak,0,y,1.96,.2,.72);for(let t of [-.23,.23])cyl(a,iron,0,y+t,1.96,.207,.04)}}}
 if(j==1){let a=group(p,-1.69,0,.32,pi/2);table(a,0,0,1.5,.57,.84);books(a,.43,.915,0);cyl(a,0x829184,-.42,1.04,0,.12,.32,.067);for(let t=0;t<6;t++)rod(a,0x687340,[-.42,1.15,0],[-.65+rand()*.45,1.55+rand()*.3,rand()*.24],.014)
 B(p,0x7d4230,0,.012,.72,1.1,.024,2.52);for(let x of [-.48,.48])B(p,0xc29866,x,.027,.72,.034,.01,2.4)}
-if(j==2){B(p,0x985139,-.16,.016,.59,2.32,.03,1.85)
+if(j==2){
+let frame=group(p,-1.634,1.43,1.634,-q)
+B(frame,0x50321a,0,0,0,1.27,.49,.055)
+B(frame,brass,0,0,-.035,1.24,.46,.02)
+B(frame,0x5d5a40,0,0,-.055,1.2,.425,.025)
+B(p,0x985139,-.16,.016,.59,2.32,.03,1.85)
 for(let x of [-1.23,.91])B(p,cream,x,.034,.59,.023,.01,1.73)
 let a=group(p,-1.45,0,.52,pi/2);B(a,oak,0,.18,0,1.84,.22,.78)
-for(let x of [-.45,.45]){B(a,cream,x,.39,0,.88,.22,.79);B(a,cream,x,.66,-.32,.89,.53,.2).rotation.x=-.14;B(a,0x637360,x,.65,-.13,.37,.38,.16).rotation.x=-.23}
-for(let x of [-.93,.93])B(a,cream,x,.44,0,.14,.49,.79)
+for(let x of [-.45,.45]){cushion(a,cream,x,.39,0,.88,.22,.79);cushion(a,cream,x,.66,-.32,.89,.53,.2).rotation.x=-.14;cushion(a,0x637360,x,.65,-.13,.37,.38,.16).rotation.x=-.23}
+for(let x of [-.93,.93])cushion(a,cream,x,.44,0,.14,.49,.79)
 cyl(p,oak,-.09,.39,.61,.47,.075);cyl(p,iron,-.09,.21,.61,.13,.4);books(p,-.13,.46,.54)
 cyl(p,0x415748,.17,.51,.73,.067,.16)}
-if(j==3){B(p,oak,-1.04,.23,.53,2.09,.37,1.45);B(p,cream,-1.04,.49,.53,2.02,.23,1.4);B(p,0x849080,-.65,.64,.53,1.26,.11,1.45);for(let z of [.2,.88])B(p,0xffeee0,-1.75,.69,z,.42,.18,.59);B(p,oak,-2.05,.56,.53,.09,1.1,1.45)}
+if(j==3){B(p,oak,-1.04,.23,.53,2.09,.37,1.45);cushion(p,cream,-1.04,.49,.53,2.02,.23,1.4);cushion(p,0x849080,-.65,.64,.53,1.26,.11,1.45);for(let z of [.2,.88])cushion(p,0xffeee0,-1.75,.69,z,.42,.18,.59);B(p,oak,-2.05,.56,.53,.09,1.1,1.45)}
 if(j==4){table(p,0,1.16,1.4,.64,.75);books(p,-.35,.83,1.13);cyl(p,oak,0,.43,.48,.26,.1);cyl(p,iron,0,.22,.48,.065,.43)}
 }
+// Allocate independent UV charts for the static masonry, paving and joinery.
+const charts=[],surfaces=[],resolution=2048
+S.updateMatrixWorld()
+S.traverse(o=>{
+ if(!o.isMesh||o.material.transparent||o.parent===door)return
+ surfaces.push(o)
+ let g=o.geometry
+ if(g.type!=="BoxGeometry"||g.attributes.position.count!==24)return
+ let v=g.attributes.position,u=new T.BufferAttribute(new Float32Array(v.count*2),2)
+ g.setAttribute('uv1',u)
+ for(let i=0;i<24;i+=4){
+ charts.push({u,i})
+ }
+})
+function applyLayout(buffer){
+ let dims=new Uint16Array(buffer)
+ if(dims.length!==charts.length*2)throw Error('Lighting layout mismatch')
+ charts.forEach((f,i)=>{f.w=dims[i*2];f.h=dims[i*2+1]})
+charts.sort((a,b)=>b.h-a.h)
+let col=0,row=0,rh=0
+for(let f of charts){
+ if(col+f.w+4>resolution){row+=rh;col=rh=0}
+ f.x=col+2;f.y=row+2;rh=max(rh,f.h+4);col+=f.w+4
+ for(let l=0;l<4;l++)f.u.setXY(f.i+l,(f.x+.5+l%2*(f.w-1))/resolution,1-(f.y+.5+(l>>1)*(f.h-1))/resolution)
+}
+
+charts.length=0
+}
+// Small, locally drawn textures for the framed landscape and the lime trees.
+function detail(paint){
+ const c=document.createElement('canvas');c.width=c.height=1024
+ let g=c.getContext('2d');paint(g)
+ let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
+ return new T.MeshLambertMaterial({map,side:T.DoubleSide})
+}
+const landscape=detail(g=>{
+ let sky=g.createLinearGradient(0,0,0,1024)
+ ;['#6a7471','#c4ae80','#ffdda3','#826c40','#383727'].forEach((c,i)=>sky.addColorStop(i/4,c))
+ g.fillStyle=sky;g.fillRect(0,0,1024,1024)
+ for(let i=0;i<5;i++){
+ g.fillStyle=['#a0865f','#7d7756','#676746','#404634','#2d3021'][i]
+ for(let x=0;x<1024;x++){
+ let h=490+i*96+55*sin(x/110+i)+40*cos(x/246+i)+rand()*25
+ g.fillRect(x,h,1,1024-h)
+ if(i==3&&x>730){g.beginPath();g.ellipse(x,h-50,11,45+rand()*195,0,0,pi*2);g.fill()}
+ }}
+ for(let i=0;i<27000;i++){g.fillStyle=rand()<.5?'#ffeda515':'#15090119';g.fillRect(rand()*1024,rand()*1024,rand()*15,rand()*6)}
+})
+const crown=detail(g=>{
+ g.fillStyle='#243722';g.fillRect(0,0,1024,1024)
+ for(let i=0;i<280;i++){
+ let x=rand()*1024,y=rand()*1024,t=rand()*19
+ for(let j=0;j<90;j++){g.fillStyle='hsl('+(74+rand()*26)+' 43% '+(14+t+rand()*18)+'%)';g.beginPath();g.ellipse(x+rand()*135-67,y+rand()*140-70,4+rand()*11,3+rand()*5,rand()*pi,0,pi*2);g.fill()}
+ }
+})
+for(let o of surfaces){
+ let g=o.geometry
+ if(g.type==='IcosahedronGeometry'){
+ o.material=crown
+ let v=g.attributes.position
+ for(let i=0;i<v.count;i++){let p=new T.Vector3().fromBufferAttribute(v,i);p.multiplyScalar(1+.108*sin(p.x*11+p.z*6)*cos(p.y*9));v.setXYZ(i,p.x,p.y,p.z)}
+ g.computeVertexNormals()
+ }
+ if(o.material.color.getHex()===0x5d5a40){
+ o.material=landscape
+ let v=g.attributes.position
+ for(let i=0;i<v.count;i++)g.attributes.uv.setXY(i,.5-v.getX(i)/1.21,.5+v.getY(i)/.43)
+ }
+}
+
 // Only illuminate the current chamber
 let all=[];S.traverse(a=>{if(a.isPointLight)all.push(a)})
 let names=['Cellar','Entrance hall','Sitting room','Bedroom','Roof study','Podmurna'],keys={},x,z,y,yaw,pitch,j,auto=false,stairs=false,last=-1,drag,angle=0
 names.forEach((v,i)=>levels.add(new Option(v,i)))
-function jump(i){auto=stairs=false;j=i;[x,z,yaw,pitch]=i==5?[-2,12.5,-.23,.38]:i==1?[0,1.94,0,-.12]:[.53,-.42,2.77,-.32];y=i==5?0:H[i];C.fov=69;C.updateProjectionMatrix();last=-1;update()}
-levels.onchange=()=>{jump(+levels.value);levels.blur()}
+levels.add(new Option('Street · Café',6))
+levels.add(new Option('Street · Garden wall',7))
+function jump(i){auto=stairs=false;j=i;[x,z,yaw,pitch]=i==5?[-2,12.5,-.23,.38]:i==1?[0,1.94,0,-.12]:i==2?[1.46,-.59,2.37,-.19]:[.53,-.42,2.77,-.32];y=i==5?0:H[i];C.fov=69;C.updateProjectionMatrix();last=-1;update()}
+levels.onchange=()=>{
+ const view=+levels.value
+ if(view<6)jump(view)
+ else{
+ jump(5)
+ let dir=view===6?1:-1
+ x=(dir*4.4+6.6)*Math.SQRT1_2;z=(6.6-dir*4.4)*Math.SQRT1_2
+ yaw=dir>0?-.38:1.98;pitch=.12;levels.value=view
+ }
+ levels.blur()
+}
 function update(){
 if(j!=last){last=j;levels.value=j;room.textContent=names[j];go.textContent=auto?'Stop walk':j==5?'Walk inside →':'Back to street';all.forEach(a=>a.visible=a.parent.parent===S?abs(a.parent.position.y-y)<1:a.parent.parent.position.y===y)
 let f=j==5?1:j
@@ -134,13 +287,13 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e}
 canvas.onpointermove=e=>{if(drag){yaw-=(e.clientX-drag.clientX)*.004;pitch=max(-1.39,min(1.48,pitch-(e.clientY-drag.clientY)*.004));drag=e}}
 canvas.onlostpointercapture=()=>drag=null;canvas.onwheel=e=>{C.fov=max(36,min(91,C.fov+e.deltaY*.036));C.updateProjectionMatrix()}
 jump(5)
-let clock=new T.Clock()
+let pressure=0,previousFrame=0,restTimer,clock=new T.Clock()
 function move(X,Z){
 let r=max(abs(X),abs(Z),(abs(X)+abs(Z))/Math.SQRT2)
 if(j==5||j==1){
 let passage=abs(X)<.415&&Z>2
 if(!passage&&r>I-.14&&r<O+.14)return
-if(r>O&&((X+Z)*.707<2.34||(X+Z)*.707>10.9||abs(X-Z)>23))return
+if(r>O&&((X+Z)*.707<2.34||(X+Z)*.707>10.9||abs(X-Z)>39 || ((X+Z)*.707<3.52 && [4.88,7.44,11.65].some(u=>abs((X-Z)*.707-u)<1.07))))return
 if(Z>O&&j==1)j=5
 if(j==5&&passage&&Z<O)j=1
 }else if(r>I-.14)return
@@ -159,45 +312,144 @@ if(!stairs&&((j==1&&X< -1.25&&abs(Z-.32)<.94)||(j==2&&((X<-.9&&abs(Z-.52)<1.14)|
 x=X;z=Z
 }
 function tick(){
-let dt=min(clock.getDelta(),.085),v=dt*1.72,F=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),A=(keys.d||0)-(keys.a||0)
+let dt=min(clock.getDelta(),R.isWebGLRenderer ? .085 : .14),v=dt*1.72,F=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),A=(keys.d||0)-(keys.a||0)
 yaw+=dt*1.7*((keys.arrowleft||0)-(keys.arrowright||0))
 if(F||A){if(auto){auto=false;last=-1}move(x+v*(A*cos(yaw)-F*sin(yaw)),z);move(x,z-v*(F*cos(yaw)+A*sin(yaw)))}
 if(auto){let X=0,Z=z>5.38?5.36:.52,L=Math.hypot(X-x,Z-z);if(L<v&&Z==.52){auto=false;last=-1}else{move(x+(X-x)*min(1,v/L),z+(Z-z)*min(1,v/L));yaw+=(Math.atan2(x,max(.01,z-4.9))-yaw)*dt*4;pitch+=(-.1-pitch)*dt*1.4}}
 angle+=((abs(x)<1.7&&abs(z-O)<2.05?1.57:0)-angle)*min(1,dt*6);door.rotation.y=angle
-C.position.set(x,y+1.59,z);C.rotation.set(pitch,yaw,0,'YXZ');update();R.render(S,C);requestAnimationFrame(tick)}
-tick()
+C.position.set(x,y+1.59,z);C.rotation.set(pitch,yaw,0,'YXZ');let stamp=[x,y,z,pitch,yaw,C.fov,night,angle.toFixed(3),innerWidth,innerHeight,revision].join()
+if(stamp!==previous){
+ previous=stamp;update()
+ if(R.isWebGLRenderer){
+ // Reduce pixel load on slow devices during sustained motion.
+ if(dt>.032&&dt<.085)pressure++
+ else pressure=max(0,pressure-1)
+ if(pressure>=14&&R.getPixelRatio()>.93){R.setPixelRatio(max(.93,R.getPixelRatio()*.84));pressure=0}
+ }
+ if(!R.isWebGLRenderer){
+  clearTimeout(restTimer)
+  if(previousFrame&&performance.now()-previousFrame<500)R.setMotion(true)
+  previousFrame=performance.now()
+  restTimer=setTimeout(()=>{if(R.setMotion(false))R.render(S,C)},235)
+ }
+ R.render(S,C)
+}
+requestAnimationFrame(tick)}
+// Each map uses the same charts. Day and dusk share a single texture slot.
+const bakedMaterials=[],lightMaps=[],images=['red_brick_03','wood_floor_worn','cobblestone_floor_08','roof_tiles_14','sun','dusk']
+let revision=0,previous='',softwareLight
+function changeMap(){
+ const map=lightMaps[+night]
+ if(!map)return
+ for(let m of bakedMaterials)m.lightMap=map
+ if(!R.isWebGLRenderer)softwareLight=map.image.getContext('2d').getImageData(0,0,2048,2048).data
+ revision++
+}
+// Batch by material and location so entire groups can be culled together.
+function batch(){
+ let groups=new Map()
+ for(let o of surfaces){
+  if(o.material.isMeshBasicMaterial)continue
+  let g=o.geometry,lit=g.attributes.position.count==24&&!!g.attributes.uv1,pos=o.getWorldPosition(new T.Vector3())
+  let zone=Math.hypot(pos.x,pos.z)<4.5?'floor'+Math.floor(pos.y/3):'block'+Math.floor((pos.x-pos.z)/12)
+  let key=zone+'_'+lit+'_'+(o.material.map?.uuid||'flat')
+  if(!groups.has(key))groups.set(key,{lit,map:o.material.map,items:[]})
+  groups.get(key).items.push(o)
+ }
+ for(let {items,lit,map} of groups.values()){
+  let attrs={position:[],normal:[],color:[],uv:[],uv1:[]},idx=[]
+  for(let o of items){
+   let g=o.geometry.clone().applyMatrix4(o.matrixWorld),start=attrs.position.length/3
+   for(let id of ['position','normal','uv','uv1'])if(g.attributes[id]&&(lit||id!="uv1"))attrs[id].push(...g.attributes[id].array)
+   for(let i=0;i<g.attributes.position.count;i++)attrs.color.push(...o.material.color.toArray())
+   if(g.index)for(let v of g.index.array)idx.push(v+start)
+   else for(let i=0;i<g.attributes.position.count;i++)idx.push(start+i)
+   o.removeFromParent()
+  }
+  let g=new T.BufferGeometry()
+  for(let [key,value] of Object.entries(attrs))if(value.length)g.setAttribute(key,new T.Float32BufferAttribute(value,key.startsWith('uv')?2:3))
+  g.setIndex(idx)
+  let opt={map,vertexColors:true,side:T.DoubleSide}
+  let m=lit?new T.MeshBasicMaterial({...opt,lightMap:lightMaps[+night],lightMapIntensity:pi*3.4}):new T.MeshLambertMaterial(opt)
+  if(lit)bakedMaterials.push(m)
+  put(S,g,m,0,0,0)
+ }
+ S.updateMatrixWorld()
+}
+async function start(){
+ try{
+ let layout=fetchLayout();let textures=await Promise.all(images.map(async(name,i)=>{
+  let img=await fetchImage(name+'.webp')
+  let el=document.createElement('canvas');el.width=el.height=i<4?1024:2048
+  el.getContext('2d').drawImage(img,0,0,el.width,el.height)
+  let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace
+  if(i<4){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(1/[1.68,2.1,1.36,1.62][i]);t.anisotropy=4}
+  else {t.channel=1;t.generateMipmaps=false;t.minFilter=T.LinearFilter}
+  return t
+ }))
+ applyLayout(await layout)
+ ;[brick,oak,stone,tile].forEach((m,i)=>{m.map.dispose();m.map=textures[i];m.bumpMap=null;m.needsUpdate=true})
+ lightMaps.push(...textures.slice(4))
+ if(R.isWebGLRenderer){
+ batch()
+ // Static batches retain world-space vertices. Update only the door and camera.
+ for(let o of surfaces)if(o.parent&&o.material.isMeshBasicMaterial)o.matrixAutoUpdate=false
+}
+ changeMap()
+ }catch(err){console.warn('Using local procedural materials',err)}
+ document.getElementById('loading')?.remove()
+ tick()
+}
+async function fetchLayout(){return (await fetch("charts.bin")).arrayBuffer()}
+async function fetchImage(path){let img=new Image();img.src=path;await img.decode();return img}
+start()
+
 function renderer(){
 let el=document.createElement('canvas')
 if(el.getContext('webgl2',{antialias:true})||el.getContext('webgl',{antialias:true}))return new T.WebGLRenderer({canvas:el,antialias:true})
 let ctx=el.getContext('2d'),W,H,img,Z,prev='',meshes=[],cache=new Map()
 function render(s,c){
-let key=[...c.position.toArray(),...c.rotation.toArray(),c.fov,night,door.rotation.y.toFixed(3)].join()
+let key=[revision,...c.position.toArray(),...c.rotation.toArray(),c.fov,night,door.rotation.y.toFixed(3)].join()
 if(key==prev)return;prev=key
 c.updateMatrixWorld();s.updateMatrixWorld()
 let pixels=img.data,F=H*.5/Math.tan(c.fov*pi/360),bg=s.background.getHex()
 Z.fill(0);new Uint32Array(pixels.buffer).fill(0xff000000|(bg>>16)|(bg&65280)|((bg&255)<<16))
-if(!meshes.length)s.traverse(o=>{if(o.isMesh&&!o.material.transparent){meshes.push(o);o.geometry.computeBoundingSphere()}})
+if(!meshes.length)s.traverse(o=>{if(o.isMesh&&!o.material.transparent){meshes.push(o);o.geometry.computeBoundingSphere()
+o.userData.bounds=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld)}})
 let fr=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))
 let lights=all.filter(l=>l.visible).map(l=>l.getWorldPosition(new T.Vector3()))
 for(let o of meshes){
 if(!fr.intersectsObject(o))continue
+let {center, radius}=o.userData.bounds
+let rad=Math.hypot(center.x,center.z)
+if(j===5 && rad+radius<2.35)continue
+if(j!==5&&!stairs&&rad<4.2&&(center.y+radius<H[j]-.25||center.y-radius>H[j+1]+.3))continue
+if(j!==5&&rad>6){
+ if((j===0||j===4)&&!stairs)continue
+ if(center.y-radius>H[j+1]+3||center.y+radius<H[j]-3)continue
+ if(radius<.42||o.geometry.type==='IcosahedronGeometry'||moving&&radius<2)continue
+}
+if(moving&&rad>6&&radius<.5&&center.distanceToSquared(c.position)>49)continue
+if(moving&&rad>6&&radius<1.6&&center.distanceToSquared(c.position)>240)continue
+if(j===5&&rad<3.6&&radius<1.1&&center.distanceToSquared(c.position)>28)continue
+if(rad>9&&radius<.14&&center.distanceToSquared(c.position)>150)continue
 let g=o.geometry,idx=g.index?.array,{position:v,uv:u,normal:n}=g.attributes,m=o.material,t=m.map,data,col=m.color.getHex()
 if(t){if(!cache.has(t))cache.set(t,t.image.getContext('2d').getImageData(0,0,1024,1024).data);data=cache.get(t)}
-let A=new T.Matrix4().multiplyMatrices(c.matrixWorldInverse,o.matrixWorld),pts=[]
-for(let i=0;i<v.count;i++){let p=new T.Vector3().fromBufferAttribute(v,i).applyMatrix4(A);pts.push([p.x,p.y,-p.z,u.getX(i)*(t?t.repeat.x:1)*1024,u.getY(i)*(t?t.repeat.y:1)*1024])}
+let uv2=v.count==24&&g.attributes.uv1,lit=uv2&&softwareLight;let A=new T.Matrix4().multiplyMatrices(c.matrixWorldInverse,o.matrixWorld),pts=[]
+for(let i=0;i<v.count;i++){let p=new T.Vector3().fromBufferAttribute(v,i).applyMatrix4(A);pts.push([p.x,p.y,-p.z,u.getX(i)*(t?t.repeat.x:1)*1024,u.getY(i)*(t?t.repeat.y:1)*1024,lit?uv2.getX(i)*2048:0,lit?(1-uv2.getY(i))*2048:0])}
 for(let i=0;i<(idx?idx.length:v.count);i+=3){
 let a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,d=idx?idx[i+2]:i+2,P=[pts[a],pts[b],pts[d]]
-if(P.every(p=>p[2]<.04))continue
+if(P.every(p=>p[2]<.04)||P.every(p=>p[0]*F>W*.5*p[2])||P.every(p=>p[0]*F< -W*.5*p[2])||P.every(p=>p[1]*F>H*.5*p[2])||P.every(p=>p[1]*F< -H*.5*p[2]))continue
 if(P.some(p=>p[2]<.04)){let Q=[];for(let l=0;l<3;l++){let p=P[l],r=P[(l+1)%3];if(p[2]>=.04)Q.push(p);if((p[2]>=.04)!=(r[2]>=.04))Q.push(p.map((e,k)=>e+(r[k]-e)*(.04-p[2])/(r[2]-p[2])))}P=Q}
-let N=new T.Vector3().fromBufferAttribute(n,a).transformDirection(o.matrixWorld),pos=new T.Vector3().fromBufferAttribute(v,a).add(new T.Vector3().fromBufferAttribute(v,b)).add(new T.Vector3().fromBufferAttribute(v,d)).multiplyScalar(1/3).applyMatrix4(o.matrixWorld)
-let l=(night?.23:.77)+max(0,N.x*.27+N.y*.43+N.z*.21)*(night?.12:1),warm=0
-for(let L of lights)warm+=.34/(.65+L.distanceToSquared(pos))
-if(m.isMeshBasicMaterial)l=1
+let l=1,warm=0;if(!lit){let N=new T.Vector3().fromBufferAttribute(n,a).transformDirection(o.matrixWorld),pos=new T.Vector3().fromBufferAttribute(v,a).add(new T.Vector3().fromBufferAttribute(v,b)).add(new T.Vector3().fromBufferAttribute(v,d)).multiplyScalar(1/3).applyMatrix4(o.matrixWorld)
+l=(night?.25:.66)+max(0,N.x*.27+N.y*.43+N.z*.21)*(night?.12:1),warm=0
+for(let L of lights)warm+=.21/(.65+L.distanceToSquared(pos))
+if(m.isMeshBasicMaterial)l=1;else if(g.type==='BoxGeometry'&&v.count>24){l*=.87;warm*=.6}}
 
-let Q=P.map(p=>[W/2+F*p[0]/p[2],H/2-F*p[1]/p[2],1/p[2],p[3]/p[2],p[4]/p[2]])
+let Q=P.map(p=>[W/2+F*p[0]/p[2],H/2-F*p[1]/p[2],1/p[2],p[3]/p[2],p[4]/p[2],p[5]/p[2],p[6]/p[2]])
 for(let r=2;r<Q.length;r++){
-let [x0,y0,z0,u0,v0]=Q[0],[x1,y1,z1,u1,v1]=Q[r-1],[x2,y2,z2,u2,v2]=Q[r],dx=x1-x0,dy=y1-y0,sx=x2-x0,sy=y2-y0,D=dx*sy-dy*sx
-if(abs(D)<.001)continue
+let [x0,y0,z0,u0,v0,s0,t0]=Q[0],[x1,y1,z1,u1,v1,s1,t1]=Q[r-1],[x2,y2,z2,u2,v2,s2,t2]=Q[r],dx=x1-x0,dy=y1-y0,sx=x2-x0,sy=y2-y0,D=dx*sy-dy*sx
+if(abs(D)<.001||D>0&&g.type!=="ConeGeometry"&&g.type!=="ShapeGeometry")continue
 let left=max(0,Math.ceil(min(x0,x1,x2))),right=min(W-1,max(x0,x1,x2)),end=min(H-1,max(y0,y1,y2))
 for(let Y=max(0,Math.ceil(min(y0,y1,y2)));Y<=end;Y++){
 let B=((left-x0)*sy-(Y-y0)*sx)/D,E=((Y-y0)*dx-(left-x0)*dy)/D
@@ -205,10 +457,16 @@ for(let X=left;X<=right;X++,B+=sy/D,E-=dy/D){
 let A=1-B-E;if(A<-.00001||B<-.00001||E<-.00001)continue
 let ix=Y*W+X,h=A*z0+B*z1+E*z2;if(h<=Z[ix])continue;Z[ix]=h
 let offset=data?4*((Math.floor((A*u0+B*u1+E*u2)/h)&1023)+1024*(Math.floor(-(A*v0+B*v1+E*v2)/h)&1023)):0
+if(lit){
+let uv=4*(Math.floor((A*s0+B*s1+E*s2)/h)+2048*Math.floor((A*t0+B*t1+E*t2)/h))
+pixels[ix*4]=(data?data[offset]:col>>16)*lit[uv]/142
+pixels[ix*4+1]=(data?data[offset+1]:col>>8&255)*lit[uv+1]/142
+pixels[ix*4+2]=(data?data[offset+2]:col&255)*lit[uv+2]/142
+continue}
 pixels[ix*4]=(data?data[offset]:col>>16)*(l+warm)
 pixels[ix*4+1]=(data?data[offset+1]:col>>8&255)*(l+warm*.73)
 pixels[ix*4+2]=(data?data[offset+2]:col&255)*(l+warm*.44)
 }}}
 }}
 ctx.putImageData(img,0,0)}
-return {domElement:el,setPixelRatio(){},setSize(w,h){prev='';W=el.width=min(w,880);H=el.height=Math.round(h*W/w);el.style.width='100vw';el.style.height='100vh';img=ctx.createImageData(W,H);Z=new Float32Array(W*H)},render}}
+let moving=false;return {domElement:el,setPixelRatio(){},setMotion(v){if(moving===v)return false;moving=v;this.setSize(innerWidth,innerHeight);return true},setSize(w,h){prev='';W=el.width=min(w,moving?390:880);H=el.height=Math.round(h*W/w);el.style.width='100vw';el.style.height='100vh';img=ctx.createImageData(W,H);Z=new Float32Array(W*H)},render}}
